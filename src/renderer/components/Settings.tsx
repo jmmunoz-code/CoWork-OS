@@ -3,6 +3,11 @@ import type {
   BrowserProviderSignIn,
 } from "../../shared/host-api/provider-sign-in";
 import { hasHostMethods } from "../host/browser-capabilities";
+import { settingsAiCopy } from "../i18n/settings/ai";
+import { settingsCommonCopy } from "../i18n/settings/common";
+import { settingsLlmCopy } from "../i18n/settings/llm";
+import { settingsSearchCopy } from "../i18n/settings/search";
+import { settingsVideoCopy } from "../i18n/settings/video";
 import { appearanceSectionLabels, settingsNavigationCopy } from "../i18n/settings-navigation";
 import { useLanguage } from "../i18n/useLanguage";
 import {
@@ -110,6 +115,8 @@ import {
   isFeaturedProvider,
   MODEL_ACCESS_GROUP_LABELS,
   MODEL_ACCESS_GROUP_ORDER,
+  type ModelAccessGroup,
+  type ModelAccessKind,
 } from "../../shared/model-access";
 import { getLlmModelReasoningEfforts } from "../../shared/llm-model-selection";
 import { secretFieldInputType } from "../../shared/secret-references";
@@ -615,10 +622,13 @@ function SearchableSelect({
   options,
   value,
   onChange,
-  placeholder = "Select...",
+  placeholder,
   className = "",
   allowCustomValue = false,
 }: SearchableSelectProps) {
+  const language = useLanguage();
+  const commonCopy = settingsCommonCopy[language];
+  const selectPlaceholder = placeholder ?? commonCopy.selectPlaceholder;
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -730,7 +740,13 @@ function SearchableSelect({
         tabIndex={0}
       >
         <span className="searchable-select-value">
-          {selectedOption ? selectedOption.label : value ? value : placeholder}
+          {selectedOption ? (
+            selectedOption.label
+          ) : value ? (
+            value
+          ) : (
+            <span lang={language}>{selectPlaceholder}</span>
+          )}
         </span>
         <ChevronDown className="searchable-select-arrow" size={12} strokeWidth={2} />
       </div>
@@ -745,7 +761,8 @@ function SearchableSelect({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Search models..."
+              placeholder={commonCopy.searchModels}
+              lang={language}
               autoFocus
             />
           </div>
@@ -760,10 +777,14 @@ function SearchableSelect({
                   onMouseEnter={() => setHighlightedIndex(0)}
                 >
                   <span className="searchable-select-option-label">{customValue}</span>
-                  <span className="searchable-select-option-desc">Use custom model ID</span>
+                  <span className="searchable-select-option-desc" lang={language}>
+                    {commonCopy.useCustomModelId}
+                  </span>
                 </div>
               ) : (
-                <div className="searchable-select-no-results">No models found</div>
+                <div className="searchable-select-no-results" lang={language}>
+                  {commonCopy.noModelsFound}
+                </div>
               )
             ) : (
               filteredOptions.map((opt, index) => (
@@ -1107,6 +1128,7 @@ export const sidebarSearchEntries: Partial<Record<SettingsTab, SidebarSearchEntr
     {
       terms: [
         "ai model",
+        "modelo de ia",
         "llm",
         "language model",
         "model provider",
@@ -1149,16 +1171,23 @@ export const sidebarSearchEntries: Partial<Record<SettingsTab, SidebarSearchEntr
     {
       terms: [
         "image model",
+        "modelo de imagen",
         "image generation",
+        "generación de imágenes",
         "text to image",
+        "texto a imagen",
         "text-to-image",
+        "proveedor de imagen",
+        "enrutado automático de imágenes",
         "openai",
         "gpt-image",
         "gpt image",
         "nano-banana",
         "nano banana",
         "draw image",
+        "dibujar imagen",
         "create image",
+        "crear imagen",
       ],
       target: { tab: "aimodels", aiModelsSubTab: "image" },
     },
@@ -1166,6 +1195,7 @@ export const sidebarSearchEntries: Partial<Record<SettingsTab, SidebarSearchEntr
       terms: [
         "video",
         "video model",
+        "modelo de vídeo",
         "openai-compatible video",
         "kling",
         "vertex video",
@@ -1176,8 +1206,11 @@ export const sidebarSearchEntries: Partial<Record<SettingsTab, SidebarSearchEntr
     {
       terms: [
         "web search",
+        "búsqueda web",
         "search provider",
+        "proveedor de búsqueda",
         "search engine",
+        "motor de búsqueda",
         "tavily",
         "exa",
         "keenable",
@@ -1635,6 +1668,37 @@ export function Settings({
   onCreateTask,
   onOpenTask,
 }: SettingsProps) {
+  const language = useLanguage();
+  const commonCopy = settingsCommonCopy[language];
+  const aiCopy = settingsAiCopy[language];
+  const videoCopy = settingsVideoCopy[language];
+  const searchCopy = settingsSearchCopy[language];
+  const llmCopy = settingsLlmCopy[language];
+  const modelAccessGroupLabels: Record<ModelAccessGroup, string> = {
+    accounts: llmCopy.groupAccounts,
+    apis: llmCopy.groupApis,
+    gateways: llmCopy.groupGateways,
+    local: llmCopy.groupLocal,
+    orchestration: llmCopy.groupOrchestration,
+  };
+  const modelAccessLabels: Record<ModelAccessKind, string> = {
+    account: llmCopy.accessAccount,
+    api: llmCopy.accessApi,
+    gateway: llmCopy.accessGateway,
+    cloud: llmCopy.accessCloud,
+    local: llmCopy.accessLocal,
+    mixed: llmCopy.accessMixed,
+    orchestration: llmCopy.accessOrchestration,
+  };
+  const modelAccessBillingNotices: Record<ModelAccessKind, string> = {
+    account: llmCopy.billingAccount,
+    api: llmCopy.billingApi,
+    gateway: llmCopy.billingGateway,
+    cloud: llmCopy.billingCloud,
+    local: llmCopy.billingLocal,
+    mixed: llmCopy.billingMixed,
+    orchestration: llmCopy.billingOrchestration,
+  };
   const normalizedInitialTab: SettingsTab =
     initialTab === "tray" || initialTab === "guardrails" || initialTab === "policies"
       ? "system"
@@ -1742,7 +1806,9 @@ export function Settings({
       provider.type,
       access.name,
       access.label,
+      modelAccessLabels[access.kind],
       MODEL_ACCESS_GROUP_LABELS[access.group],
+      modelAccessGroupLabels[access.group],
     ]
       .join(" ")
       .toLowerCase();
@@ -4896,25 +4962,22 @@ export function Settings({
 
   const renderJevSettingsSection = () => (
     <div className="settings-section">
-      <h3>Jev decision support</h3>
-      <p className="settings-description">
-        Configure Jev for typed decisions in CoWork&apos;s collaboration path. Jev can choose an
-        agent team; your configured chat model still runs the agents and writes the response.
-      </p>
-      <div className="jev-settings-overview" aria-label="Jev use cases">
-        <div className="jev-settings-overview-title">Available in CoWork today</div>
+      <h3>{aiCopy.jev.decisionSupportHeading}</h3>
+      <p className="settings-description">{aiCopy.jev.decisionSupportDescription}</p>
+      <div className="jev-settings-overview" aria-label={aiCopy.jev.useCasesLabel}>
+        <div className="jev-settings-overview-title">{aiCopy.jev.availableToday}</div>
         <div className="jev-settings-use-cases">
           <div className="jev-settings-use-case">
-            <strong>Team composition</strong>
-            <span>Choose complementary agents for collaborative tasks.</span>
+            <strong>{aiCopy.jev.teamComposition.title}</strong>
+            <span>{aiCopy.jev.teamComposition.description}</span>
           </div>
           <div className="jev-settings-use-case">
-            <strong>Typed choices</strong>
-            <span>Return structured decisions instead of free-form planning text.</span>
+            <strong>{aiCopy.jev.typedChoices.title}</strong>
+            <span>{aiCopy.jev.typedChoices.description}</span>
           </div>
           <div className="jev-settings-use-case">
-            <strong>Separate from chat</strong>
-            <span>Use Jev for routing decisions while the chat model does the work.</span>
+            <strong>{aiCopy.jev.separateFromChat.title}</strong>
+            <span>{aiCopy.jev.separateFromChat.description}</span>
           </div>
         </div>
       </div>
@@ -4932,7 +4995,7 @@ export function Settings({
             }
           }}
         />
-        Enable Jev decision support
+        {aiCopy.jev.enableDecisionSupport}
       </label>
 
       <div
@@ -4944,7 +5007,7 @@ export function Settings({
         }}
       >
         <div>
-          <label className="settings-label">Provider route</label>
+          <label className="settings-label">{aiCopy.jev.providerRoute}</label>
           <select
             className="settings-select"
             value={jevProvider}
@@ -4955,7 +5018,7 @@ export function Settings({
           </select>
         </div>
         <div className={!jevEnabled ? "jev-settings-control-disabled" : undefined}>
-          <label className="settings-label">Team selection</label>
+          <label className="settings-label">{aiCopy.jev.teamSelection}</label>
           <label className="settings-label" style={{ display: "flex", gap: "8px" }}>
             <input
               type="checkbox"
@@ -4963,14 +5026,14 @@ export function Settings({
               disabled={!jevEnabled}
               onChange={(event) => setJevTeamSelectionEnabled(event.target.checked)}
             />
-            Use Jev for automatic agent-team selection
+            {aiCopy.jev.automaticTeamSelection}
           </label>
           <p className="settings-hint jev-settings-control-hint">
             {jevEnabled
               ? jevToolReviewMode === "active"
-                ? "Jev can suggest a team. After you select Collab or /multitask, Jev can choose roles and divide the work."
-                : "Used when CoWork starts a collaborative task with multiple agents."
-              : "Enable Jev decision support to turn on automatic team selection."}
+                ? aiCopy.jev.teamSelectionHintActive
+                : aiCopy.jev.teamSelectionHintEnabled
+              : aiCopy.jev.teamSelectionHintDisabled}
           </p>
         </div>
       </div>
@@ -4990,7 +5053,7 @@ export function Settings({
               setJevToolReviewMode(enabled ? "observe" : "off");
             }}
           />
-          Enable optional JEV harness
+          {aiCopy.jev.enableHarness}
         </label>
         <div
           style={{
@@ -5002,7 +5065,7 @@ export function Settings({
         >
           <div>
             <label className="settings-label" htmlFor="jev-tool-review-mode">
-              Contextual tool review
+              {aiCopy.jev.contextualToolReview}
             </label>
             <select
               id="jev-tool-review-mode"
@@ -5011,15 +5074,15 @@ export function Settings({
               disabled={!jevEnabled || !jevHarnessEnabled}
               onChange={(event) => setJevToolReviewMode(event.target.value as JevToolReviewMode)}
             >
-              <option value="off">Off</option>
-              <option value="observe">Observe</option>
-              <option value="active">Active</option>
+              <option value="off">{aiCopy.jev.reviewModes.off}</option>
+              <option value="observe">{aiCopy.jev.reviewModes.observe}</option>
+              <option value="active">{aiCopy.jev.reviewModes.active}</option>
             </select>
           </div>
           <p className="settings-hint jev-settings-control-hint" style={{ marginTop: "22px" }}>
             {jevToolReviewMode === "active"
-              ? "Use Jev for bounded harness decisions. A concerning review can request approval; uncertain or unavailable reviews stay advisory while hard policy, permissions, and security remain authoritative."
-              : "Observe selected higher-risk tool calls with bounded, redacted context. Observation never changes permissions, approvals, security decisions, or tool execution."}
+              ? aiCopy.jev.reviewHintActive
+              : aiCopy.jev.reviewHintObserve}
           </p>
         </div>
       </div>
@@ -5028,7 +5091,7 @@ export function Settings({
         className={!jevEnabled || !jevHarnessEnabled ? "jev-settings-control-disabled" : undefined}
         style={{ marginTop: "12px" }}
       >
-        <label className="settings-label">Active harness decisions</label>
+        <label className="settings-label">{aiCopy.jev.harnessDecisions}</label>
         <label className="settings-label" style={{ display: "flex", gap: "8px" }}>
           <input
             type="checkbox"
@@ -5036,7 +5099,7 @@ export function Settings({
             disabled={!jevEnabled || !jevHarnessEnabled}
             onChange={(event) => setJevModelRoutingEnabled(event.target.checked)}
           />
-          Adaptive model routing
+          {aiCopy.jev.adaptiveModelRouting}
         </label>
         <label className="settings-label" style={{ display: "flex", gap: "8px" }}>
           <input
@@ -5045,7 +5108,7 @@ export function Settings({
             disabled={!jevEnabled || !jevHarnessEnabled}
             onChange={(event) => setJevAdaptiveStrategyEnabled(event.target.checked)}
           />
-          Adaptive task strategy (single-agent, verification, and team suggestions)
+          {aiCopy.jev.adaptiveTaskStrategy}
         </label>
         <label className="settings-label" style={{ display: "flex", gap: "8px" }}>
           <input
@@ -5054,7 +5117,7 @@ export function Settings({
             disabled={!jevEnabled || !jevHarnessEnabled}
             onChange={(event) => setJevBrowserActionSelectionEnabled(event.target.checked)}
           />
-          Snapshot-bound browser action selection
+          {aiCopy.jev.snapshotBrowserAction}
         </label>
         <label className="settings-label" style={{ display: "flex", gap: "8px" }}>
           <input
@@ -5063,7 +5126,7 @@ export function Settings({
             disabled={!jevEnabled || !jevHarnessEnabled}
             onChange={(event) => setJevLoopControlEnabled(event.target.checked)}
           />
-          Goal and stuck-loop checks
+          {aiCopy.jev.goalLoopChecks}
         </label>
         <label className="settings-label" style={{ display: "flex", gap: "8px" }}>
           <input
@@ -5072,7 +5135,7 @@ export function Settings({
             disabled={!jevEnabled || !jevHarnessEnabled}
             onChange={(event) => setJevContextCompactionEnabled(event.target.checked)}
           />
-          Context compaction retention advice
+          {aiCopy.jev.contextCompaction}
         </label>
         <label className="settings-label" style={{ display: "flex", gap: "8px" }}>
           <input
@@ -5081,7 +5144,7 @@ export function Settings({
             disabled={!jevEnabled || !jevHarnessEnabled}
             onChange={(event) => setJevSkillToolSelectionEnabled(event.target.checked)}
           />
-          Eligible skill/tool reranking
+          {aiCopy.jev.skillToolReranking}
         </label>
         <label className="settings-label" style={{ display: "flex", gap: "8px" }}>
           <input
@@ -5090,27 +5153,23 @@ export function Settings({
             disabled={!jevEnabled || !jevHarnessEnabled}
             onChange={(event) => setJevOutputGuardrailsEnabled(event.target.checked)}
           />
-          Output and trace guardrails
+          {aiCopy.jev.outputGuardrails}
         </label>
-        <p className="settings-hint jev-settings-control-hint">
-          These recommendations are bounded and fail closed. CoWork policies, permissions,
-          approvals, execution caps, and verification remain authoritative. Compaction decisions are
-          replayable and never remove pinned or active tool-pair context.
-        </p>
+        <p className="settings-hint jev-settings-control-hint">{aiCopy.jev.recommendationsHint}</p>
       </div>
 
       {jevProvider === "typesafe" ? (
         <div style={{ marginTop: "12px" }}>
           <div className="settings-field">
-            <label htmlFor="jev-typesafe-api-key">TypeSafe API key</label>
+            <label htmlFor="jev-typesafe-api-key">{aiCopy.jev.typesafeApiKey}</label>
             <input
               id="jev-typesafe-api-key"
               type={secretFieldInputType(jevTypesafeApiKey)}
               className="settings-input"
               placeholder={
                 jevTypesafeKeyConfigured
-                  ? "Stored TypeSafe key configured; enter a replacement"
-                  : "TypeSafe API key"
+                  ? aiCopy.jev.storedTypesafeKeyPlaceholder
+                  : aiCopy.jev.typesafeApiKey
               }
               value={jevTypesafeApiKey}
               onChange={(event) => {
@@ -5132,12 +5191,12 @@ export function Settings({
                   setJevTypesafeClearKey(true);
                 }}
               >
-                Clear saved TypeSafe key
+                {aiCopy.jev.clearSavedTypesafeKey}
               </button>
             )}
           </div>
           <div className="settings-field">
-            <label htmlFor="jev-typesafe-base-url">TypeSafe base URL</label>
+            <label htmlFor="jev-typesafe-base-url">{aiCopy.jev.typesafeBaseUrl}</label>
             <input
               id="jev-typesafe-base-url"
               className="settings-input"
@@ -5147,7 +5206,7 @@ export function Settings({
             />
           </div>
           <div className="settings-field">
-            <label htmlFor="jev-typesafe-model">Jev model</label>
+            <label htmlFor="jev-typesafe-model">{aiCopy.jev.modelLabel}</label>
             <input
               id="jev-typesafe-model"
               className="settings-input"
@@ -5157,38 +5216,35 @@ export function Settings({
             />
           </div>
           <p className="settings-hint">
-            See the{" "}
+            {aiCopy.jev.typesafeDocsLead}{" "}
             <a href="https://docs.typesafe.ai/api" target="_blank" rel="noopener noreferrer">
-              TypeSafe API docs
+              {aiCopy.jev.typesafeDocsLink}
             </a>
             .
           </p>
         </div>
       ) : (
         <div style={{ marginTop: "12px" }}>
-          <p className="settings-description">
-            Jev reuses the OpenRouter API key from AI &amp; Models, so you only need to enter it
-            once.
-          </p>
+          <p className="settings-description">{aiCopy.jev.openRouterDescription}</p>
           <label className="settings-label" style={{ display: "flex", gap: "8px" }}>
             <input
               type="checkbox"
               checked={jevReuseOpenRouterKey}
               onChange={(event) => setJevReuseOpenRouterKey(event.target.checked)}
             />
-            Reuse the OpenRouter API key from OpenRouter settings for Jev
+            {aiCopy.jev.reuseOpenRouterKey}
           </label>
-          <p className="settings-hint">
-            Disable this only if you already have a separate legacy Jev key saved.
-          </p>
-          <label className="settings-label settings-label--spaced">OpenRouter base URL</label>
+          <p className="settings-hint">{aiCopy.jev.reuseOpenRouterKeyHint}</p>
+          <label className="settings-label settings-label--spaced">
+            {aiCopy.jev.openRouterBaseUrl}
+          </label>
           <input
             className="settings-input"
             placeholder="https://openrouter.ai"
             value={jevOpenRouterBaseUrl}
             onChange={(event) => setJevOpenRouterBaseUrl(event.target.value)}
           />
-          <label className="settings-label settings-label--spaced">Jev model</label>
+          <label className="settings-label settings-label--spaced">{aiCopy.jev.modelLabel}</label>
           <input
             list="jev-openrouter-model-options"
             className="settings-input"
@@ -5197,11 +5253,11 @@ export function Settings({
             onChange={(event) => setJevOpenRouterModel(event.target.value)}
           />
           <datalist id="jev-openrouter-model-options">
-            <option value="~typesafe/jev-latest">Recommended latest Jev model</option>
+            <option value="~typesafe/jev-latest">{aiCopy.jev.recommendedModel}</option>
           </datalist>
           <p className="settings-hint">
-            Recommended: <code>~typesafe/jev-latest</code>. Uses OpenRouter&apos;s
-            structured-decisions endpoint for{" "}
+            {aiCopy.jev.recommendedLead} <code>~typesafe/jev-latest</code>.{" "}
+            {aiCopy.jev.openRouterEndpointLead}{" "}
             <a
               href="https://openrouter.ai/~typesafe/jev-latest"
               target="_blank"
@@ -5221,17 +5277,18 @@ export function Settings({
           onClick={handleTestJevConnection}
           disabled={jevTesting || saving}
         >
-          {jevTesting ? "Testing Jev..." : "Test Jev Connection"}
+          {jevTesting ? aiCopy.jev.testing : aiCopy.jev.testConnection}
         </button>
         {jevTestResult && (
           <span
             className={`jev-test-result ${jevTestResult.success ? "is-success" : "is-error"}`}
             role={jevTestResult.success ? "status" : "alert"}
             aria-live="polite"
+            lang={jevTestResult.success || !jevTestResult.error ? language : "en"}
           >
             {jevTestResult.success ? (
               <>
-                <strong>Connection succeeded</strong>
+                <strong>{aiCopy.jev.connectionSucceeded}</strong>
                 <span className="jev-test-result-meta">
                   {[
                     jevTestResult.provider === "openrouter" ? "OpenRouter" : "TypeSafe API",
@@ -5245,7 +5302,7 @@ export function Settings({
                 </span>
               </>
             ) : (
-              jevTestResult.error || "Connection failed"
+              jevTestResult.error || commonCopy.connectionFailed
             )}
           </span>
         )}
@@ -5265,15 +5322,17 @@ export function Settings({
             className="button-secondary"
             onClick={handleTestConnection}
             disabled={loading || testing || resettingCredentials}
+            lang={language}
           >
-            {testing ? "Testing..." : "Test Connection"}
+            {testing ? commonCopy.testing : commonCopy.testConnection}
           </button>
           <button
             className="button-secondary"
             onClick={handleResetProviderCredentials}
             disabled={loading || saving || testing || resettingCredentials}
+            lang={language}
           >
-            {resettingCredentials ? "Resetting..." : "Reset Provider Credentials"}
+            {resettingCredentials ? commonCopy.resetting : commonCopy.resetProviderCredentials}
           </button>
         </>
       )}
@@ -5281,11 +5340,12 @@ export function Settings({
         className="button-primary"
         onClick={handleSave}
         disabled={loading || saving || resettingCredentials}
+        lang={language}
       >
-        {saving ? "Saving..." : "Save Settings"}
+        {saving ? commonCopy.saving : commonCopy.saveSettings}
       </button>
       {settingsSaveError && (
-        <span className="settings-save-error" role="alert">
+        <span className="settings-save-error" role="alert" lang="en">
           {settingsSaveError}
         </span>
       )}
@@ -5384,19 +5444,27 @@ export function Settings({
   const imageProviders = [
     {
       type: "openai" as const,
-      name: "OpenAI Image",
+      name: aiCopy.aiModels.image.providers.openai,
       icon: <CircleDot {...S} />,
     },
-    { type: "azure" as const, name: "Azure Image", icon: <Cloud {...S} /> },
-    { type: "gemini" as const, name: "Gemini Image", icon: <Star {...S} /> },
+    {
+      type: "azure" as const,
+      name: aiCopy.aiModels.image.providers.azure,
+      icon: <Cloud {...S} />,
+    },
+    {
+      type: "gemini" as const,
+      name: aiCopy.aiModels.image.providers.gemini,
+      icon: <Star {...S} />,
+    },
     {
       type: "openrouter" as const,
-      name: "OpenRouter",
+      name: aiCopy.aiModels.image.providers.openrouter,
       icon: <Globe {...S} />,
     },
     {
       type: "openai-codex" as const,
-      name: "ChatGPT Subscription",
+      name: aiCopy.aiModels.image.providers.chatgptSubscription,
       icon: <Sparkles {...S} />,
     },
   ];
@@ -5407,7 +5475,7 @@ export function Settings({
   }> = [
     {
       type: "auto",
-      name: "Automatic",
+      name: aiCopy.aiModels.image.providers.automatic,
       icon: <Sparkles {...S} />,
     },
     ...imageProviders,
@@ -5415,8 +5483,8 @@ export function Settings({
 
   const automaticImageRoutingDescription =
     currentProviderType === "openai" && openaiAuthMethod === "oauth"
-      ? "With ChatGPT selected in AI Model, automatic image generation uses your ChatGPT subscription by default."
-      : "Uses the best configured image provider. If AI Model is signed in with ChatGPT, automatic image generation will use that subscription first.";
+      ? aiCopy.aiModels.image.automaticRouting.descriptionWithChatgpt
+      : aiCopy.aiModels.image.automaticRouting.descriptionDefault;
 
   const getImageProviderModel = (provider: ImageGenProvider): ImageGenModel =>
     provider === "gemini" ? "nano-banana-2" : "gpt-image-2";
@@ -5426,8 +5494,8 @@ export function Settings({
 
   const renderImageTimeoutField = (value: string, onChange: (value: string) => void) => (
     <>
-      <label className="settings-label settings-label--spaced">
-        Timeout before fallback (seconds)
+      <label className="settings-label settings-label--spaced" lang={language}>
+        {aiCopy.aiModels.image.shared.timeoutLabel}
       </label>
       <input
         className="settings-input"
@@ -5438,8 +5506,8 @@ export function Settings({
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
-      <p className="settings-hint">
-        The next image provider or deployment is tried only after this timeout.
+      <p className="settings-hint" lang={language}>
+        {aiCopy.aiModels.image.shared.timeoutHint}
       </p>
     </>
   );
@@ -5485,19 +5553,16 @@ export function Settings({
       icon: <Hexagon {...S} />,
     },
     { type: "kling" as const, name: "Kling", icon: <Zap {...S} /> },
-    { type: "local" as const, name: "Local model", icon: <Monitor {...S} /> },
+    { type: "local" as const, name: commonCopy.localModel, icon: <Monitor {...S} /> },
   ];
 
   const renderImagePanel = () => (
     <div className="llm-provider-panel">
-      <div className="llm-provider-header">
-        <h2>Image Provider</h2>
-        <p className="settings-description">
-          Choose which service to use for image generation. The selected provider will be used by
-          the image creation tool.
-        </p>
+      <div className="llm-provider-header" lang={language}>
+        <h2>{aiCopy.aiModels.image.heading}</h2>
+        <p className="settings-description">{aiCopy.aiModels.image.description}</p>
       </div>
-      <div className="llm-provider-tabs">
+      <div className="llm-provider-tabs" lang={language}>
         {imageProviderTabs.map((provider) => (
           <button
             key={provider.type}
@@ -5512,35 +5577,33 @@ export function Settings({
       </div>
       <div className="llm-provider-content">
         {activeImageTab === "auto" && (
-          <div className="settings-section">
-            <h3>Automatic Image Routing</h3>
+          <div className="settings-section" lang={language}>
+            <h3>{aiCopy.aiModels.image.automaticRouting.heading}</h3>
             <p className="settings-hint">{automaticImageRoutingDescription}</p>
             {currentProviderType === "openai" && openaiAuthMethod === "oauth" && (
-              <p className="settings-hint">Current route: ChatGPT Subscription with gpt-image-2.</p>
+              <p className="settings-hint">{aiCopy.aiModels.image.automaticRouting.currentRoute}</p>
             )}
             <p className="settings-hint">
-              Pick a specific provider tab only when you want image generation to ignore the AI
-              Model provider.
+              {aiCopy.aiModels.image.automaticRouting.specificProviderHint}
             </p>
           </div>
         )}
 
         {activeImageTab === "openai" && (
-          <div className="settings-section">
-            <h3>OpenAI GPT Image</h3>
-            <p className="settings-hint">
-              Optionally use a dedicated API key for image generation. Leave blank to reuse the
-              OpenAI API key from AI Model.
-            </p>
-            <label className="settings-label">API Key (image-specific, optional)</label>
+          <div className="settings-section" lang={language}>
+            <h3>{aiCopy.aiModels.image.openai.heading}</h3>
+            <p className="settings-hint">{aiCopy.aiModels.image.openai.hint}</p>
+            <label className="settings-label">
+              {aiCopy.aiModels.image.shared.apiKeyOptionalLabel}
+            </label>
             <input
               className="settings-input"
               type={secretFieldInputType(imageOpenAIApiKey)}
-              placeholder="Leave blank to use the OpenAI API key"
+              placeholder={aiCopy.aiModels.image.openai.apiKeyPlaceholder}
               value={imageOpenAIApiKey}
               onChange={(e) => setImageOpenAIApiKey(e.target.value)}
             />
-            <label className="settings-label">Default model</label>
+            <label className="settings-label">{commonCopy.defaultModel}</label>
             <select
               className="settings-select"
               value={imageOpenAIModel}
@@ -5562,35 +5625,36 @@ export function Settings({
         )}
 
         {activeImageTab === "azure" && (
-          <div className="settings-section">
-            <h3>Azure OpenAI Image</h3>
-            <p className="settings-hint">
-              Optionally use a dedicated Azure resource for image generation. Leave credentials
-              blank to reuse the Azure chat credentials from AI Model.
-            </p>
-            <label className="settings-label">API Key (image-specific, optional)</label>
+          <div className="settings-section" lang={language}>
+            <h3>{aiCopy.aiModels.image.azure.heading}</h3>
+            <p className="settings-hint">{aiCopy.aiModels.image.azure.hint}</p>
+            <label className="settings-label">
+              {aiCopy.aiModels.image.shared.apiKeyOptionalLabel}
+            </label>
             <input
               className="settings-input"
               type={secretFieldInputType(imageAzureApiKey)}
-              placeholder="Leave blank to use the Azure chat API key"
+              placeholder={aiCopy.aiModels.image.azure.apiKeyPlaceholder}
               value={imageAzureApiKey}
               onChange={(e) => setImageAzureApiKey(e.target.value)}
             />
             <label className="settings-label settings-label--spaced">
-              Endpoint (image-specific, optional)
+              {aiCopy.aiModels.image.azure.endpointLabel}
             </label>
             <input
               className="settings-input"
               type="text"
-              placeholder="Leave blank to use the Azure chat endpoint"
+              placeholder={aiCopy.aiModels.image.azure.endpointPlaceholder}
               value={imageAzureEndpoint}
               onChange={(e) => setImageAzureEndpoint(e.target.value)}
             />
-            <label className="settings-label settings-label--spaced">Image deployment name</label>
+            <label className="settings-label settings-label--spaced">
+              {aiCopy.aiModels.image.azure.deploymentLabel}
+            </label>
             <input
               className="settings-input"
               type="text"
-              placeholder="e.g. gpt-image-2"
+              placeholder={aiCopy.aiModels.image.azure.deploymentPlaceholder}
               value={imageAzureDeployment}
               onChange={(e) => {
                 setImageAzureDeployment(e.target.value);
@@ -5601,7 +5665,9 @@ export function Settings({
                 );
               }}
             />
-            <label className="settings-label settings-label--spaced">API version</label>
+            <label className="settings-label settings-label--spaced">
+              {aiCopy.aiModels.image.azure.apiVersionLabel}
+            </label>
             <input
               className="settings-input"
               type="text"
@@ -5614,21 +5680,20 @@ export function Settings({
         )}
 
         {activeImageTab === "gemini" && (
-          <div className="settings-section">
-            <h3>Gemini Image</h3>
-            <p className="settings-hint">
-              Optionally use a dedicated Gemini API key for image generation. Leave blank to reuse
-              the Gemini API key from AI Model.
-            </p>
-            <label className="settings-label">API Key (image-specific, optional)</label>
+          <div className="settings-section" lang={language}>
+            <h3>{aiCopy.aiModels.image.gemini.heading}</h3>
+            <p className="settings-hint">{aiCopy.aiModels.image.gemini.hint}</p>
+            <label className="settings-label">
+              {aiCopy.aiModels.image.shared.apiKeyOptionalLabel}
+            </label>
             <input
               className="settings-input"
               type={secretFieldInputType(imageGeminiApiKey)}
-              placeholder="Leave blank to use the Gemini API key"
+              placeholder={aiCopy.aiModels.image.gemini.apiKeyPlaceholder}
               value={imageGeminiApiKey}
               onChange={(e) => setImageGeminiApiKey(e.target.value)}
             />
-            <label className="settings-label">Default model</label>
+            <label className="settings-label">{commonCopy.defaultModel}</label>
             <select
               className="settings-select"
               value={imageGeminiModel}
@@ -5645,20 +5710,24 @@ export function Settings({
 
         {activeImageTab === "openrouter" && (
           <div className="settings-section">
-            <h3>OpenRouter Image</h3>
-            <p className="settings-hint">
-              Optionally use dedicated OpenRouter credentials for image generation. Leave blank to
-              reuse OpenRouter settings from AI Model.
+            <h3 lang={language}>{aiCopy.aiModels.image.openrouter.heading}</h3>
+            <p className="settings-hint" lang={language}>
+              {aiCopy.aiModels.image.openrouter.hint}
             </p>
-            <label className="settings-label">API Key (image-specific, optional)</label>
+            <label className="settings-label" lang={language}>
+              {aiCopy.aiModels.image.shared.apiKeyOptionalLabel}
+            </label>
             <input
               className="settings-input"
               type={secretFieldInputType(imageOpenRouterApiKey)}
-              placeholder="Leave blank to use the OpenRouter API key"
+              placeholder={aiCopy.aiModels.image.openrouter.apiKeyPlaceholder}
+              lang={language}
               value={imageOpenRouterApiKey}
               onChange={(e) => setImageOpenRouterApiKey(e.target.value)}
             />
-            <label className="settings-label settings-label--spaced">Base URL</label>
+            <label className="settings-label settings-label--spaced" lang={language}>
+              {commonCopy.baseUrl}
+            </label>
             <input
               className="settings-input"
               type="text"
@@ -5672,10 +5741,15 @@ export function Settings({
               style={{ marginTop: "8px" }}
               onClick={() => loadOpenRouterImageModels()}
               disabled={loadingOpenRouterImageModels}
+              lang={language}
             >
-              {loadingOpenRouterImageModels ? "Loading..." : "Refresh Image Models"}
+              {loadingOpenRouterImageModels
+                ? aiCopy.aiModels.image.openrouter.loading
+                : aiCopy.aiModels.image.openrouter.refreshModels}
             </button>
-            <label className="settings-label">Default model</label>
+            <label className="settings-label" lang={language}>
+              {commonCopy.defaultModel}
+            </label>
             {openrouterImageModels.length > 0 ? (
               <SearchableSelect
                 options={openrouterImageModels.map((model) => ({
@@ -5690,7 +5764,7 @@ export function Settings({
                     value.toLowerCase().includes("nano-banana") ? "nano-banana-2" : "gpt-image-2",
                   );
                 }}
-                placeholder="Select an image model..."
+                placeholder={aiCopy.aiModels.image.openrouter.selectModelPlaceholder}
                 allowCustomValue
               />
             ) : (
@@ -5709,9 +5783,8 @@ export function Settings({
                 }}
               />
             )}
-            <p className="settings-hint">
-              Refresh to load every image-generation model currently available on OpenRouter,
-              including Meta Muse Image. Custom model IDs are also accepted.
+            <p className="settings-hint" lang={language}>
+              {aiCopy.aiModels.image.openrouter.refreshHint}
             </p>
             {renderImageTimeoutField(
               imageOpenRouterTimeoutSeconds,
@@ -5721,10 +5794,10 @@ export function Settings({
         )}
 
         {activeImageTab === "openai-codex" && (
-          <div className="settings-section">
-            <h3>ChatGPT Subscription Image</h3>
-            <p className="settings-hint">Uses the ChatGPT sign-in configured in AI Model.</p>
-            <label className="settings-label">Default model</label>
+          <div className="settings-section" lang={language}>
+            <h3>{aiCopy.aiModels.image.chatgpt.heading}</h3>
+            <p className="settings-hint">{aiCopy.aiModels.image.chatgpt.hint}</p>
+            <label className="settings-label">{commonCopy.defaultModel}</label>
             <select
               className="settings-select"
               value={imageOpenAICodexModel}
@@ -5742,9 +5815,9 @@ export function Settings({
           </div>
         )}
 
-        <div className="settings-section" style={{ marginTop: "16px" }}>
-          <label className="settings-label">Fallback provider</label>
-          <p className="settings-hint">If the selected provider fails, fall back to this one.</p>
+        <div className="settings-section" style={{ marginTop: "16px" }} lang={language}>
+          <label className="settings-label">{commonCopy.fallbackProvider}</label>
+          <p className="settings-hint">{commonCopy.fallbackHint}</p>
           <select
             className="settings-select"
             value={imageGenBackupProvider}
@@ -5752,7 +5825,7 @@ export function Settings({
               selectImageBackupProvider((e.target.value || "") as ImageGenProvider | "")
             }
           >
-            <option value="">None</option>
+            <option value="">{commonCopy.none}</option>
             {imageProviders.map((provider) => (
               <option key={provider.type} value={provider.type}>
                 {provider.name}
@@ -5761,7 +5834,9 @@ export function Settings({
           </select>
           {imageGenBackupProvider && (
             <>
-              <label className="settings-label settings-label--spaced">Fallback model</label>
+              <label className="settings-label settings-label--spaced">
+                {commonCopy.fallbackModel}
+              </label>
               <select
                 className="settings-select"
                 value={
@@ -5773,7 +5848,7 @@ export function Settings({
                   setImageGenBackupModel((e.target.value || "") as ImageGenModel | "")
                 }
               >
-                <option value="">Auto (recommended)</option>
+                <option value="">{commonCopy.autoRecommended}</option>
                 <option value={getImageProviderModel(imageGenBackupProvider)}>
                   {getImageModelLabel(getImageProviderModel(imageGenBackupProvider))}
                 </option>
@@ -5789,14 +5864,11 @@ export function Settings({
 
   const renderVideoPanel = () => (
     <div className="llm-provider-panel">
-      <div className="llm-provider-header">
-        <h2>Video Provider</h2>
-        <p className="settings-description">
-          Choose which service to use for video generation. The selected provider will be used by
-          the video creation tool.
-        </p>
+      <div className="llm-provider-header" lang={language}>
+        <h2>{videoCopy.heading}</h2>
+        <p className="settings-description">{videoCopy.description}</p>
       </div>
-      <div className="llm-provider-tabs">
+      <div className="llm-provider-tabs" lang={language}>
         {videoProviders.map((vp) => (
           <button
             key={vp.type}
@@ -5811,22 +5883,18 @@ export function Settings({
       </div>
       <div className="llm-provider-content">
         {activeVideoTab === "openai-compatible" && (
-          <div className="settings-section">
+          <div className="settings-section" lang={language}>
             <h3>OpenAI-compatible</h3>
-            <p className="settings-hint">
-              Any service that speaks the OpenAI Videos API (POST /videos). Enter its API root, the
-              model name it documents and a dedicated API key. Supports text-to-video and
-              image-to-video.
-            </p>
-            <label className="settings-label">API Key</label>
+            <p className="settings-hint">{videoCopy.openaiHint}</p>
+            <label className="settings-label">{commonCopy.apiKey}</label>
             <input
               className="settings-input"
               type={secretFieldInputType(videoOpenAICompatApiKey)}
-              placeholder="Enter the service's API key"
+              placeholder={videoCopy.openaiApiKeyPlaceholder}
               value={videoOpenAICompatApiKey}
               onChange={(e) => setVideoOpenAICompatApiKey(e.target.value)}
             />
-            <label className="settings-label settings-label--spaced">Base URL</label>
+            <label className="settings-label settings-label--spaced">{commonCopy.baseUrl}</label>
             <input
               className="settings-input"
               type="text"
@@ -5834,16 +5902,16 @@ export function Settings({
               value={videoOpenAICompatBaseUrl}
               onChange={(e) => setVideoOpenAICompatBaseUrl(e.target.value)}
             />
-            <label className="settings-label settings-label--spaced">Model</label>
+            <label className="settings-label settings-label--spaced">{commonCopy.model}</label>
             <input
               className="settings-input"
               type="text"
-              placeholder="Model name, as the service documents it"
+              placeholder={videoCopy.openaiModelPlaceholder}
               value={videoOpenAICompatModel}
               onChange={(e) => setVideoOpenAICompatModel(e.target.value)}
             />
             <label className="settings-label settings-label--spaced">
-              Default duration (seconds)
+              {commonCopy.defaultDurationSeconds}
             </label>
             <input
               className="settings-input"
@@ -5853,17 +5921,21 @@ export function Settings({
               value={videoOpenAICompatDuration}
               onChange={(e) => setVideoOpenAICompatDuration(e.target.value)}
             />
-            <label className="settings-label settings-label--spaced">Default aspect ratio</label>
+            <label className="settings-label settings-label--spaced">
+              {commonCopy.defaultAspectRatio}
+            </label>
             <select
               className="settings-select"
               value={videoOpenAICompatAspectRatio}
               onChange={(e) => setVideoOpenAICompatAspectRatio(e.target.value)}
             >
-              <option value="16:9">16:9 (landscape)</option>
-              <option value="9:16">9:16 (portrait)</option>
-              <option value="1:1">1:1 (square)</option>
+              <option value="16:9">{commonCopy.aspectLandscape}</option>
+              <option value="9:16">{commonCopy.aspectPortrait}</option>
+              <option value="1:1">{commonCopy.aspectSquare}</option>
             </select>
-            <label className="settings-label settings-label--spaced">Default resolution</label>
+            <label className="settings-label settings-label--spaced">
+              {videoCopy.defaultResolution}
+            </label>
             <select
               className="settings-select"
               value={videoOpenAICompatResolution}
@@ -5877,13 +5949,10 @@ export function Settings({
         )}
 
         {activeVideoTab === "gemini" && (
-          <div className="settings-section">
+          <div className="settings-section" lang={language}>
             <h3>Gemini Veo 3.1</h3>
-            <p className="settings-hint">
-              Uses the Gemini API key configured in AI Model. Supports text-to-video and
-              image-to-video via long-running operations.
-            </p>
-            <label className="settings-label">Default model</label>
+            <p className="settings-hint">{videoCopy.geminiHint}</p>
+            <label className="settings-label">{commonCopy.defaultModel}</label>
             <select
               className="settings-select"
               value={videoGeminiModel}
@@ -5898,7 +5967,7 @@ export function Settings({
               <option value="veo-3.0">Veo 3.0</option>
             </select>
             <label className="settings-label settings-label--spaced">
-              Default duration (seconds)
+              {commonCopy.defaultDurationSeconds}
             </label>
             <input
               className="settings-input"
@@ -5908,27 +5977,26 @@ export function Settings({
               value={videoGeminiDuration}
               onChange={(e) => setVideoGeminiDuration(e.target.value)}
             />
-            <label className="settings-label settings-label--spaced">Default aspect ratio</label>
+            <label className="settings-label settings-label--spaced">
+              {commonCopy.defaultAspectRatio}
+            </label>
             <select
               className="settings-select"
               value={videoGeminiAspectRatio}
               onChange={(e) => setVideoGeminiAspectRatio(e.target.value)}
             >
-              <option value="16:9">16:9 (landscape)</option>
-              <option value="9:16">9:16 (portrait)</option>
-              <option value="1:1">1:1 (square)</option>
+              <option value="16:9">{commonCopy.aspectLandscape}</option>
+              <option value="9:16">{commonCopy.aspectPortrait}</option>
+              <option value="1:1">{commonCopy.aspectSquare}</option>
             </select>
           </div>
         )}
 
         {activeVideoTab === "vertex" && (
-          <div className="settings-section">
+          <div className="settings-section" lang={language}>
             <h3>Vertex AI Veo 3 / 3.1</h3>
-            <p className="settings-hint">
-              Requires a Google Cloud project, location, and an access token. Output can be saved to
-              a GCS bucket.
-            </p>
-            <label className="settings-label">Model</label>
+            <p className="settings-hint">{videoCopy.vertexHint}</p>
+            <label className="settings-label">{commonCopy.model}</label>
             <select
               className="settings-select"
               value={videoVertexModel}
@@ -5937,7 +6005,9 @@ export function Settings({
               <option value="veo-3">Veo 3</option>
               <option value="veo-3.1">Veo 3.1</option>
             </select>
-            <label className="settings-label settings-label--spaced">GCP Project ID</label>
+            <label className="settings-label settings-label--spaced">
+              {videoCopy.gcpProjectId}
+            </label>
             <input
               className="settings-input"
               type="text"
@@ -5945,7 +6015,7 @@ export function Settings({
               value={videoVertexProjectId}
               onChange={(e) => setVideoVertexProjectId(e.target.value)}
             />
-            <label className="settings-label settings-label--spaced">Location</label>
+            <label className="settings-label settings-label--spaced">{videoCopy.location}</label>
             <input
               className="settings-input"
               type="text"
@@ -5954,7 +6024,7 @@ export function Settings({
               onChange={(e) => setVideoVertexLocation(e.target.value)}
             />
             <label className="settings-label settings-label--spaced">
-              Output GCS URI (optional)
+              {videoCopy.outputGcsUri}
             </label>
             <input
               className="settings-input"
@@ -5963,7 +6033,7 @@ export function Settings({
               value={videoVertexOutputGcsUri}
               onChange={(e) => setVideoVertexOutputGcsUri(e.target.value)}
             />
-            <label className="settings-label settings-label--spaced">Access Token</label>
+            <label className="settings-label settings-label--spaced">{videoCopy.accessToken}</label>
             <p
               className="settings-hint"
               style={{
@@ -5971,8 +6041,7 @@ export function Settings({
                 color: "var(--color-warning, #b45309)",
               }}
             >
-              OAuth access tokens expire in ~1 hour. Re-paste a fresh token when generation fails.
-              For long-running use, consider a service account key instead.
+              {videoCopy.oauthTokenHint}
             </p>
             <input
               className="settings-input"
@@ -5982,7 +6051,7 @@ export function Settings({
               onChange={(e) => setVideoVertexAccessToken(e.target.value)}
             />
             <label className="settings-label settings-label--spaced">
-              Default duration (seconds)
+              {commonCopy.defaultDurationSeconds}
             </label>
             <input
               className="settings-input"
@@ -5992,34 +6061,34 @@ export function Settings({
               value={videoVertexDuration}
               onChange={(e) => setVideoVertexDuration(e.target.value)}
             />
-            <label className="settings-label settings-label--spaced">Default aspect ratio</label>
+            <label className="settings-label settings-label--spaced">
+              {commonCopy.defaultAspectRatio}
+            </label>
             <select
               className="settings-select"
               value={videoVertexAspectRatio}
               onChange={(e) => setVideoVertexAspectRatio(e.target.value)}
             >
-              <option value="16:9">16:9 (landscape)</option>
-              <option value="9:16">9:16 (portrait)</option>
-              <option value="1:1">1:1 (square)</option>
+              <option value="16:9">{commonCopy.aspectLandscape}</option>
+              <option value="9:16">{commonCopy.aspectPortrait}</option>
+              <option value="1:1">{commonCopy.aspectSquare}</option>
             </select>
           </div>
         )}
 
         {activeVideoTab === "kling" && (
-          <div className="settings-section">
+          <div className="settings-section" lang={language}>
             <h3>Kling</h3>
-            <p className="settings-hint">
-              Dedicated Kling API key. Supports text-to-video and image-to-video.
-            </p>
-            <label className="settings-label">API Key</label>
+            <p className="settings-hint">{videoCopy.klingHint}</p>
+            <label className="settings-label">{commonCopy.apiKey}</label>
             <input
               className="settings-input"
               type={secretFieldInputType(videoKlingApiKey)}
-              placeholder="Enter Kling API key"
+              placeholder={videoCopy.klingApiKeyPlaceholder}
               value={videoKlingApiKey}
               onChange={(e) => setVideoKlingApiKey(e.target.value)}
             />
-            <label className="settings-label settings-label--spaced">Base URL</label>
+            <label className="settings-label settings-label--spaced">{commonCopy.baseUrl}</label>
             <input
               className="settings-input"
               type="text"
@@ -6027,7 +6096,7 @@ export function Settings({
               value={videoKlingBaseUrl}
               onChange={(e) => setVideoKlingBaseUrl(e.target.value)}
             />
-            <label className="settings-label settings-label--spaced">Model</label>
+            <label className="settings-label settings-label--spaced">{commonCopy.model}</label>
             <input
               className="settings-input"
               type="text"
@@ -6036,7 +6105,7 @@ export function Settings({
               onChange={(e) => setVideoKlingModel(e.target.value)}
             />
             <label className="settings-label settings-label--spaced">
-              Default duration (seconds)
+              {commonCopy.defaultDurationSeconds}
             </label>
             <input
               className="settings-input"
@@ -6046,28 +6115,26 @@ export function Settings({
               value={videoKlingDuration}
               onChange={(e) => setVideoKlingDuration(e.target.value)}
             />
-            <label className="settings-label settings-label--spaced">Default aspect ratio</label>
+            <label className="settings-label settings-label--spaced">
+              {commonCopy.defaultAspectRatio}
+            </label>
             <select
               className="settings-select"
               value={videoKlingAspectRatio}
               onChange={(e) => setVideoKlingAspectRatio(e.target.value)}
             >
-              <option value="16:9">16:9 (landscape)</option>
-              <option value="9:16">9:16 (portrait)</option>
-              <option value="1:1">1:1 (square)</option>
+              <option value="16:9">{commonCopy.aspectLandscape}</option>
+              <option value="9:16">{commonCopy.aspectPortrait}</option>
+              <option value="1:1">{commonCopy.aspectSquare}</option>
             </select>
           </div>
         )}
 
         {activeVideoTab === "local" && (
-          <div className="settings-section">
-            <h3>Local model</h3>
-            <p className="settings-hint">
-              Runs an open video model on this computer (Wan 2.2 via mlx-video on Apple Silicon). No
-              API key and no per-clip cost; a short clip takes several minutes. Supports
-              text-to-video and image-to-video.
-            </p>
-            <label className="settings-label">Python interpreter</label>
+          <div className="settings-section" lang={language}>
+            <h3>{commonCopy.localModel}</h3>
+            <p className="settings-hint">{videoCopy.localHint}</p>
+            <label className="settings-label">{videoCopy.pythonInterpreter}</label>
             <input
               className="settings-input"
               type="text"
@@ -6075,8 +6142,8 @@ export function Settings({
               value={videoLocalPythonPath}
               onChange={(e) => setVideoLocalPythonPath(e.target.value)}
             />
-            <p className="settings-hint">The environment where mlx-video is installed.</p>
-            <label className="settings-label settings-label--spaced">Model folder</label>
+            <p className="settings-hint">{videoCopy.pythonEnvironmentHint}</p>
+            <label className="settings-label settings-label--spaced">{videoCopy.modelFolder}</label>
             <input
               className="settings-input"
               type="text"
@@ -6084,27 +6151,27 @@ export function Settings({
               value={videoLocalModelDir}
               onChange={(e) => setVideoLocalModelDir(e.target.value)}
             />
-            <p className="settings-hint">
-              The converted MLX model, with the google/umt5-xxl tokenizer folder copied inside it.
-            </p>
-            <label className="settings-label settings-label--spaced">Sampling steps</label>
+            <p className="settings-hint">{videoCopy.convertedModelHint}</p>
+            <label className="settings-label settings-label--spaced">
+              {videoCopy.samplingSteps}
+            </label>
             <input
               className="settings-input"
               type="number"
               min={1}
               max={100}
-              placeholder="Model default"
+              placeholder={commonCopy.modelDefault}
               value={videoLocalSteps}
               onChange={(e) => setVideoLocalSteps(e.target.value)}
             />
-            <p className="settings-hint">Fewer steps render faster with less detail.</p>
+            <p className="settings-hint">{videoCopy.fewerStepsHint}</p>
           </div>
         )}
 
         {/* Fallback provider */}
-        <div className="settings-section" style={{ marginTop: "16px" }}>
-          <label className="settings-label">Fallback provider</label>
-          <p className="settings-hint">If the selected provider fails, fall back to this one.</p>
+        <div className="settings-section" style={{ marginTop: "16px" }} lang={language}>
+          <label className="settings-label">{commonCopy.fallbackProvider}</label>
+          <p className="settings-hint">{commonCopy.fallbackHint}</p>
           <select
             className="settings-select"
             value={videoFallbackProvider}
@@ -6112,12 +6179,12 @@ export function Settings({
               setVideoFallbackProvider((e.target.value || "") as VideoProviderId | "")
             }
           >
-            <option value="">None</option>
+            <option value="">{commonCopy.none}</option>
             <option value="openai-compatible">OpenAI-compatible</option>
             <option value="gemini">Gemini Veo 3.1</option>
             <option value="vertex">Vertex AI Veo</option>
             <option value="kling">Kling</option>
-            <option value="local">Local model</option>
+            <option value="local">{commonCopy.localModel}</option>
           </select>
         </div>
 
@@ -6231,21 +6298,17 @@ export function Settings({
 
   const renderLLMPanel = () => (
     <div className="llm-provider-panel">
-      <div className="llm-provider-header">
-        <h2>Model Access</h2>
-        <p className="settings-description">
-          Your model sources power the same CoWork OS tools, skills, memory, agents, approvals,
-          artifacts, and workflows. CoWork is free; provider eligibility, limits, and charges remain
-          separate.
-        </p>
+      <div className="llm-provider-header" lang={language}>
+        <h2>{llmCopy.heading}</h2>
+        <p className="settings-description">{llmCopy.description}</p>
       </div>
-      <div className="llm-provider-search">
+      <div className="llm-provider-search" lang={language}>
         <Search size={16} aria-hidden="true" />
         <input
           type="search"
           className="settings-input"
-          aria-label="Search providers"
-          placeholder="Search providers..."
+          aria-label={llmCopy.searchProvidersLabel}
+          placeholder={llmCopy.searchProvidersPlaceholder}
           value={providerSearch}
           onChange={(event) => setProviderSearch(event.target.value)}
           onKeyDown={(event) => {
@@ -6256,10 +6319,10 @@ export function Settings({
           }}
         />
       </div>
-      <div className="llm-provider-groups" aria-label="Model access routes">
+      <div className="llm-provider-groups" aria-label={llmCopy.modelAccessRoutesLabel}>
         {providerSearchTerms.length > 0 && matchingProviders.length === 0 && (
           <p className="settings-description" role="status">
-            No providers match “{providerSearch.trim()}”.
+            {llmCopy.noProvidersMatch(providerSearch.trim())}
           </p>
         )}
         {MODEL_ACCESS_GROUP_ORDER.map((group) => {
@@ -6276,7 +6339,9 @@ export function Settings({
 
           return (
             <section key={group} className="llm-provider-group">
-              <div className="llm-provider-group-heading">{MODEL_ACCESS_GROUP_LABELS[group]}</div>
+              <div className="llm-provider-group-heading" lang={language}>
+                {modelAccessGroupLabels[group]}
+              </div>
               <div className="llm-provider-tabs">
                 {groupedProviders.map((provider) => {
                   const providerType = provider.type as LLMProviderType;
@@ -6291,13 +6356,15 @@ export function Settings({
                       type="button"
                       className={`llm-provider-tab ${settings.providerType === provider.type ? "active" : ""} ${provider.configured ? "configured" : ""}`}
                       onClick={() => handleProviderSelect(providerType)}
-                      title={`${provider.name}: ${access.label}. ${access.billingNotice}`}
+                      title={`${provider.name}: ${modelAccessLabels[access.kind]}. ${modelAccessBillingNotices[access.kind]}`}
                     >
                       {icon}
                       <span className="llm-provider-tab-label">{provider.name}</span>
-                      <span className="llm-provider-access-label">{access.label}</span>
+                      <span className="llm-provider-access-label" lang={language}>
+                        {modelAccessLabels[access.kind]}
+                      </span>
                       {provider.configured && (
-                        <span className="llm-provider-tab-status" title="Configured" />
+                        <span className="llm-provider-tab-status" title={llmCopy.configured} />
                       )}
                     </button>
                   );
@@ -6320,17 +6387,17 @@ export function Settings({
               className="button-small button-secondary llm-provider-more-button"
               onClick={() => setShowAllProviders((value) => !value)}
               aria-expanded={showAllProviders}
+              lang={language}
             >
-              {showAllProviders ? "Show fewer providers" : `More providers (${hiddenCount})`}
+              {showAllProviders ? llmCopy.showFewerProviders : llmCopy.moreProviders(hiddenCount)}
             </button>
           );
         })()}
       </div>
       <div className="llm-provider-content">
-        <p className="settings-description">
-          API key fields also accept a password manager reference, such as{" "}
-          <code>op://Private/OpenAI/credential</code>. Set that up in System &amp; Security &gt;
-          Password Managers.
+        <p className="settings-description" lang={language}>
+          {llmCopy.passwordManagerNoteLead} <code>op://Private/OpenAI/credential</code>
+          {llmCopy.passwordManagerNoteRemainder}
         </p>
         {settings.providerType === "anthropic" && (
           <>
@@ -9013,12 +9080,9 @@ export function Settings({
 
         {settings.providerType === "ollama" && (
           <>
-            <div className="settings-section">
-              <h3>Ollama Server URL</h3>
-              <p className="settings-description">
-                URL of your Ollama server. Default is http://localhost:11434 for local
-                installations.
-              </p>
+            <div className="settings-section" lang={language}>
+              <h3>{llmCopy.ollamaServerUrlHeading}</h3>
+              <p className="settings-description">{llmCopy.ollamaServerDescription}</p>
               <div className="settings-input-group">
                 <input
                   type="text"
@@ -9032,16 +9096,14 @@ export function Settings({
                   onClick={() => loadOllamaModels(ollamaBaseUrl)}
                   disabled={loadingOllamaModels}
                 >
-                  {loadingOllamaModels ? "Loading..." : "Refresh Models"}
+                  {loadingOllamaModels ? llmCopy.loadingModels : llmCopy.refreshModels}
                 </button>
               </div>
             </div>
 
-            <div className="settings-section">
-              <h3>Model</h3>
-              <p className="settings-description">
-                Select from models available on your Ollama server, or enter a custom model name.
-              </p>
+            <div className="settings-section" lang={language}>
+              <h3>{commonCopy.model}</h3>
+              <p className="settings-description">{llmCopy.ollamaModelDescription}</p>
               {ollamaModels.length > 0 ? (
                 <SearchableSelect
                   options={ollamaModels.map((model) => ({
@@ -9051,7 +9113,7 @@ export function Settings({
                   }))}
                   value={ollamaModel}
                   onChange={setOllamaModel}
-                  placeholder="Select a model..."
+                  placeholder={llmCopy.selectModel}
                 />
               ) : (
                 <input
@@ -9062,20 +9124,19 @@ export function Settings({
                   onChange={(e) => setOllamaModel(e.target.value)}
                 />
               )}
-              <p className="settings-hint">
-                Don't have models? Run <code>ollama pull llama3.2</code> to download a model.
+              <p className="settings-hint" lang={language}>
+                {llmCopy.ollamaNoModelsLead} <code>ollama pull llama3.2</code>{" "}
+                {llmCopy.ollamaNoModelsRemainder}
               </p>
             </div>
 
-            <div className="settings-section">
-              <h3>API Key (Optional)</h3>
-              <p className="settings-description">
-                Only needed if connecting to a remote Ollama server that requires authentication.
-              </p>
+            <div className="settings-section" lang={language}>
+              <h3>{llmCopy.optionalApiKeyHeading}</h3>
+              <p className="settings-description">{llmCopy.optionalApiKeyDescription}</p>
               <input
                 type={secretFieldInputType(ollamaApiKey)}
                 className="settings-input"
-                placeholder="Optional API key for remote servers"
+                placeholder={llmCopy.optionalApiKeyPlaceholder}
                 value={ollamaApiKey}
                 onChange={(e) => setOllamaApiKey(e.target.value)}
               />
@@ -9495,7 +9556,10 @@ export function Settings({
         </div>
 
         {testResult && (
-          <div className={`test-result ${testResult.success ? "success" : "error"}`}>
+          <div
+            className={`test-result ${testResult.success ? "success" : "error"}`}
+            lang={testResult.success || !testResult.error ? language : "en"}
+          >
             {testResult.success ? (
               <>
                 <svg
@@ -9509,7 +9573,7 @@ export function Settings({
                   <path d="M22 11.08V12a10 10 0 11-5.93-9.14" />
                   <path d="M22 4L12 14.01l-3-3" />
                 </svg>
-                Connection successful!
+                {commonCopy.connectionSuccessful}
               </>
             ) : (
               <>
@@ -9527,7 +9591,7 @@ export function Settings({
                 </svg>
                 <span title={testResult.error}>
                   {(() => {
-                    const error = testResult.error || "Connection failed";
+                    const error = testResult.error || commonCopy.connectionFailed;
                     // Extract meaningful part before JSON details
                     const jsonStart = error.indexOf(" [{");
                     const truncated = jsonStart > 0 ? error.slice(0, jsonStart) : error;
@@ -9539,7 +9603,7 @@ export function Settings({
           </div>
         )}
 
-        <div className="settings-section" style={{ marginTop: "16px" }}>
+        <div className="settings-section" style={{ marginTop: "16px" }} lang={language}>
           <label className="settings-label" style={{ display: "flex", gap: "8px" }}>
             <input
               type="checkbox"
@@ -9549,13 +9613,9 @@ export function Settings({
                 setSettings((prev) => ({ ...prev, modelMetadataAutoRefresh: enabled }));
               }}
             />
-            Refresh model prices and context limits daily
+            {llmCopy.metadataAutoRefresh}
           </label>
-          <p className="settings-hint">
-            Off by default. CoWork ships with a price list that is updated with each release. When
-            on, CoWork downloads the public models.dev catalogue once a day (one anonymous request,
-            no prompts, usage or identifiers) so cost estimates stay current between releases.
-          </p>
+          <p className="settings-hint">{llmCopy.metadataAutoRefreshHint}</p>
         </div>
 
         {renderModelSettingsActions({ includeProviderActions: true })}
@@ -9573,16 +9633,19 @@ export function Settings({
 
         <div className="settings-content-card">
           <div className="settings-content">
-            <Suspense fallback={<div className="settings-loading">Loading settings...</div>}>
+            <Suspense
+              fallback={
+                <div className="settings-loading" lang={language}>
+                  {commonCopy.loading}
+                </div>
+              }
+            >
               {window.coworkBrowserHost === true &&
               (!BROWSER_SETTINGS_METHODS[activeTab] ||
                 !hasHostMethods(...BROWSER_SETTINGS_METHODS[activeTab]!)) ? (
-                <section className="settings-section" role="status">
-                  <h2>This setting is unavailable on this browser host</h2>
-                  <p className="settings-description">
-                    The host does not expose this settings service yet. Configure it in the desktop
-                    app. Your saved host settings remain in effect.
-                  </p>
+                <section className="settings-section" role="status" lang={language}>
+                  <h2>{commonCopy.unavailableHeading}</h2>
+                  <p className="settings-description">{commonCopy.unavailableDescription}</p>
                 </section>
               ) : activeTab === "appearance" ? (
                 <AppearanceSettings
@@ -9763,52 +9826,47 @@ export function Settings({
                   );
                 })()
               ) : activeTab === "jev" ? (
-                <div className="more-channels-panel">
+                <div className="more-channels-panel" lang={language}>
                   <div className="more-channels-header">
-                    <h2>Jev</h2>
-                    <p className="settings-description">
-                      Use Jev for automatic agent-team selection in collaborative tasks. It does not
-                      replace your chat model.
-                    </p>
+                    <h2>{aiCopy.jev.heading}</h2>
+                    <p className="settings-description">{aiCopy.jev.description}</p>
                   </div>
                   <div className="more-channels-content">{renderJevSettingsSection()}</div>
                 </div>
               ) : activeTab === "aimodels" ? (
                 <div className="more-channels-panel">
-                  <div className="more-channels-header">
-                    <h2>AI & Models</h2>
-                    <p className="settings-description">
-                      Configure AI model, image model, video model, and web search
-                    </p>
+                  <div className="more-channels-header" lang={language}>
+                    <h2>{aiCopy.aiModels.heading}</h2>
+                    <p className="settings-description">{aiCopy.aiModels.description}</p>
                   </div>
-                  <div className="more-channels-tabs">
+                  <div className="more-channels-tabs" lang={language}>
                     <button
                       className={`more-channels-tab ${activeAIModelsSubTab === "llm" ? "active" : ""}`}
                       onClick={() => setActiveAIModelsSubTab("llm")}
                     >
                       <Layers {...S} />
-                      <span>AI Model</span>
+                      <span>{aiCopy.aiModels.subTabs.llm}</span>
                     </button>
                     <button
                       className={`more-channels-tab ${activeAIModelsSubTab === "image" ? "active" : ""}`}
                       onClick={() => setActiveAIModelsSubTab("image")}
                     >
                       <ImageIcon {...S} />
-                      <span>Image Model</span>
+                      <span>{aiCopy.aiModels.subTabs.image}</span>
                     </button>
                     <button
                       className={`more-channels-tab ${activeAIModelsSubTab === "video" ? "active" : ""}`}
                       onClick={() => setActiveAIModelsSubTab("video")}
                     >
                       <Film {...S} />
-                      <span>Video Model</span>
+                      <span>{aiCopy.aiModels.subTabs.video}</span>
                     </button>
                     <button
                       className={`more-channels-tab ${activeAIModelsSubTab === "search" ? "active" : ""}`}
                       onClick={() => setActiveAIModelsSubTab("search")}
                     >
                       <Search {...S} />
-                      <span>Web Search</span>
+                      <span>{aiCopy.aiModels.subTabs.search}</span>
                     </button>
                   </div>
                   <div className="more-channels-content">
@@ -9816,9 +9874,8 @@ export function Settings({
                     {activeAIModelsSubTab === "image" &&
                       (window.coworkBrowserHost &&
                       !hasHostMethods("getImageSettings", "saveImageSettings") ? (
-                        <p role="status">
-                          Image provider configuration is unavailable on this browser host.
-                          Configure it in the desktop app.
+                        <p role="status" lang={language}>
+                          {aiCopy.aiModels.unavailableImage}
                         </p>
                       ) : (
                         renderImagePanel()
@@ -9826,9 +9883,8 @@ export function Settings({
                     {activeAIModelsSubTab === "video" &&
                       (window.coworkBrowserHost &&
                       !hasHostMethods("getVideoSettings", "saveVideoSettings") ? (
-                        <p role="status">
-                          Video provider configuration is unavailable on this browser host.
-                          Configure it in the desktop app.
+                        <p role="status" lang={language}>
+                          {videoCopy.unavailableHost}
                         </p>
                       ) : (
                         renderVideoPanel()
@@ -9836,9 +9892,8 @@ export function Settings({
                     {activeAIModelsSubTab === "search" &&
                       (window.coworkBrowserHost &&
                       !hasHostMethods("getSearchSettings", "saveSearchSettings") ? (
-                        <p role="status">
-                          Search provider configuration is unavailable on this browser host.
-                          Configure it in the desktop app.
+                        <p role="status" lang={language}>
+                          {searchCopy.unavailableHost}
                         </p>
                       ) : (
                         <SearchSettings />
@@ -10085,7 +10140,9 @@ export function Settings({
               ) : activeTab === "briefing" ? (
                 <BriefingPanel workspaceId={workspaceId} />
               ) : loading ? (
-                <div className="settings-loading">Loading settings...</div>
+                <div className="settings-loading" lang={language}>
+                  {commonCopy.loading}
+                </div>
               ) : (
                 renderLLMPanel()
               )}

@@ -104,4 +104,22 @@ describe("settings sidebar search entries", () => {
     });
     expect(findSettingsSidebarSearchEntry(entries, "claude video", context)).toBeUndefined();
   });
+
+  it("keeps English model searches and routes Spanish aliases to the same subtabs", () => {
+    const entries = sidebarSearchEntries.aimodels ?? [];
+    const find = (query: string) => findSettingsSidebarSearchEntry(entries, query)?.target;
+
+    expect(find("image generation")).toEqual({ tab: "aimodels", aiModelsSubTab: "image" });
+    expect(find("modelo de ia")).toEqual({ tab: "aimodels", aiModelsSubTab: "llm" });
+    expect(find("generacion de imagenes")).toEqual({
+      tab: "aimodels",
+      aiModelsSubTab: "image",
+    });
+    expect(find("enrutado automatico de imagenes")).toEqual({
+      tab: "aimodels",
+      aiModelsSubTab: "image",
+    });
+    expect(find("modelo de video")).toEqual({ tab: "aimodels", aiModelsSubTab: "video" });
+    expect(find("busqueda web")).toEqual({ tab: "aimodels", aiModelsSubTab: "search" });
+  });
 });

@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
-import { SearchProviderType, SearchConfigStatus } from "../../shared/types";
+import { SearchProviderType, SearchConfigStatus, type SearchType } from "../../shared/types";
 import { SEARCH_SETTINGS_CHANGED } from "../hooks/useRetiredSearchSwitch";
+import { settingsCommonCopy } from "../i18n/settings/common";
+import { settingsSearchCopy } from "../i18n/settings/search";
+import { useLanguage } from "../i18n/useLanguage";
 import {
   resolvePrimarySearchProvider,
   supportsSearchFallback,
@@ -11,6 +14,25 @@ interface SearchSettingsProps {
 }
 
 export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
+  const language = useLanguage();
+  const copy = settingsSearchCopy[language];
+  const commonCopy = settingsCommonCopy[language];
+  const providerDescriptions: Partial<Record<SearchProviderType, string>> = {
+    tavily: copy.providerTavilyDescription,
+    exa: copy.providerExaDescription,
+    brave: copy.providerBraveDescription,
+    serpapi: copy.providerSerpapiDescription,
+    searxng: copy.providerSearxngDescription,
+    keenable: copy.providerKeenableDescription,
+    duckduckgo: copy.providerDuckduckgoDescription,
+  };
+  const searchTypeLabels: Record<SearchType, string> = {
+    web: copy.searchTypeWeb,
+    news: copy.searchTypeNews,
+    images: copy.searchTypeImages,
+  };
+  const formatSearchTypes = (types: SearchType[]) =>
+    types.map((type) => searchTypeLabels[type] ?? type).join(", ");
   const [configStatus, setConfigStatus] = useState<SearchConfigStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -129,17 +151,18 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
   const activeProviderConfig = allProviders.find((p) => p.type === activeProvider) || null;
 
   if (loading) {
-    return <div className="settings-loading">Loading search settings...</div>;
+    return (
+      <div className="settings-loading" lang={language}>
+        {copy.loading}
+      </div>
+    );
   }
 
   return (
-    <div className="search-settings">
+    <div className="search-settings" lang={language}>
       <div className="settings-section">
-        <h3>Configure Search Providers</h3>
-        <p className="settings-description">
-          Configure API-backed or self-hosted web search. You can add multiple providers and set a
-          primary and fallback.
-        </p>
+        <h3>{copy.heading}</h3>
+        <p className="settings-description">{copy.description}</p>
 
         <div className="llm-provider-tabs">
           {allProviders.map((provider) => (
@@ -160,14 +183,20 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
         {activeProviderConfig ? (
           <div className="settings-card provider-config-panel">
             <div className="provider-config-form">
-              <p className="provider-description">{activeProviderConfig.description}</p>
+              <p
+                className="provider-description"
+                lang={providerDescriptions[activeProviderConfig.type] ? language : "en"}
+              >
+                {providerDescriptions[activeProviderConfig.type] ??
+                  activeProviderConfig.description}
+              </p>
               <p className="provider-types">
-                Supports: {activeProviderConfig.supportedTypes.join(", ")}
+                {copy.supports} {formatSearchTypes(activeProviderConfig.supportedTypes)}
               </p>
 
               {activeProviderConfig.type === "tavily" && (
                 <div className="settings-field">
-                  <label>Tavily API Key</label>
+                  <label>{copy.tavilyApiKeyLabel}</label>
                   <input
                     type="password"
                     className="settings-input"
@@ -176,7 +205,7 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
                     onChange={(e) => setTavilyApiKey(e.target.value)}
                   />
                   <p className="settings-hint">
-                    Get your API key from{" "}
+                    {copy.getApiKeyLead}{" "}
                     <a href="https://tavily.com/" target="_blank" rel="noopener noreferrer">
                       tavily.com
                     </a>
@@ -186,7 +215,7 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
 
               {activeProviderConfig.type === "exa" && (
                 <div className="settings-field">
-                  <label>Exa API Key</label>
+                  <label>{copy.exaApiKeyLabel}</label>
                   <input
                     type="password"
                     className="settings-input"
@@ -195,7 +224,7 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
                     onChange={(e) => setExaApiKey(e.target.value)}
                   />
                   <p className="settings-hint">
-                    Get your API key from{" "}
+                    {copy.getApiKeyLead}{" "}
                     <a href="https://exa.ai/" target="_blank" rel="noopener noreferrer">
                       exa.ai
                     </a>
@@ -205,7 +234,7 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
 
               {activeProviderConfig.type === "brave" && (
                 <div className="settings-field">
-                  <label>Brave Search API Key</label>
+                  <label>{copy.braveApiKeyLabel}</label>
                   <input
                     type="password"
                     className="settings-input"
@@ -214,7 +243,7 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
                     onChange={(e) => setBraveApiKey(e.target.value)}
                   />
                   <p className="settings-hint">
-                    Get your API key from{" "}
+                    {copy.getApiKeyLead}{" "}
                     <a
                       href="https://brave.com/search/api/"
                       target="_blank"
@@ -228,18 +257,20 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
 
               {activeProviderConfig.type === "serpapi" && (
                 <div className="settings-field">
-                  <label>SerpAPI Key</label>
+                  <label>{copy.serpapiApiKeyLabel}</label>
                   <input
                     type="password"
                     className="settings-input"
                     placeholder={
-                      activeProviderConfig.configured ? "••••••••••••••••" : "Enter API key"
+                      activeProviderConfig.configured
+                        ? "••••••••••••••••"
+                        : copy.enterApiKeyPlaceholder
                     }
                     value={serpapiApiKey}
                     onChange={(e) => setSerpapiApiKey(e.target.value)}
                   />
                   <p className="settings-hint">
-                    Get your API key from{" "}
+                    {copy.getApiKeyLead}{" "}
                     <a href="https://serpapi.com/" target="_blank" rel="noopener noreferrer">
                       serpapi.com
                     </a>
@@ -250,28 +281,27 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
               {activeProviderConfig.type === "searxng" && (
                 <>
                   <div className="settings-field">
-                    <label>SearXNG Instance URL</label>
+                    <label>{copy.searxngInstanceUrl}</label>
                     <input
                       type="url"
                       className="settings-input"
                       placeholder={
                         activeProviderConfig.configured
-                          ? "Configured SearXNG URL"
+                          ? copy.configuredSearxngUrlPlaceholder
                           : "https://search.example.com"
                       }
                       value={searxngBaseUrl}
                       onChange={(e) => setSearxngBaseUrl(e.target.value)}
                     />
                     <p className="settings-hint">
-                      JSON output must be enabled in the instance&apos;s <code>search.formats</code>
-                      . No commercial API key is required. Clearing this URL and saving removes the
-                      provider. SearXNG queries never fall through to another provider.{" "}
+                      {copy.searxngHintLead} <code>search.formats</code>
+                      {copy.searxngHintRemainder}{" "}
                       <a
                         href="https://docs.searxng.org/dev/search_api.html"
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        SearXNG API guide
+                        {copy.searxngGuideLink}
                       </a>
                     </p>
                   </div>
@@ -281,9 +311,7 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
                       checked={searxngAllowPrivate}
                       onChange={(e) => setSearxngAllowPrivate(e.target.checked)}
                     />
-                    <span>
-                      Allow a private or local instance (for example localhost or a home/server LAN)
-                    </span>
+                    <span>{copy.searxngAllowPrivate}</span>
                   </label>
                 </>
               )}
@@ -296,10 +324,10 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
                       checked={keenableEnabled}
                       onChange={(e) => setKeenableEnabled(e.target.checked)}
                     />
-                    <span>Use Keenable for web search</span>
+                    <span>{copy.useKeenable}</span>
                   </label>
                   <div className="settings-field">
-                    <label>Keenable API Key (optional)</label>
+                    <label>{copy.keenableApiKeyLabel}</label>
                     <input
                       type="password"
                       className="settings-input"
@@ -310,15 +338,13 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
                       onChange={(e) => setKeenableApiKey(e.target.value)}
                     />
                     <p className="settings-hint">
-                      Works without a key, limited to 1,000 searches an hour per IP address. A key
-                      removes that limit. Keenable logs and stores search queries for keyless use
-                      and on its default data policy.{" "}
+                      {copy.keenableHint}{" "}
                       <a
                         href="https://docs.keenable.ai/api-keys"
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        Get a Keenable API key
+                        {copy.keenableKeyLink}
                       </a>
                     </p>
                   </div>
@@ -338,11 +364,10 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
                       fontWeight: 600,
                     }}
                   >
-                    Built-in (Free)
+                    {copy.builtInFree}
                   </span>
                   <p className="settings-hint" style={{ marginTop: "6px" }}>
-                    DuckDuckGo search works out of the box with no configuration needed. It is used
-                    only when no configured provider is available or it is explicitly selected.
+                    {copy.duckduckgoHint}
                   </p>
                 </div>
               )}
@@ -353,27 +378,32 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
                   onClick={() => handleTestProvider(activeProviderConfig.type)}
                   disabled={testingProvider === activeProviderConfig.type}
                 >
-                  {testingProvider === activeProviderConfig.type ? "Testing..." : "Test Connection"}
+                  {testingProvider === activeProviderConfig.type
+                    ? commonCopy.testing
+                    : commonCopy.testConnection}
                 </button>
               )}
 
               {testResult?.provider === activeProviderConfig.type && (
-                <div className={`test-result-inline ${testResult.success ? "success" : "error"}`}>
-                  {testResult.success ? "✓ Connection successful" : `✗ ${testResult.error}`}
+                <div
+                  className={`test-result-inline ${testResult.success ? "success" : "error"}`}
+                  lang={testResult.success ? language : "en"}
+                >
+                  {testResult.success ? copy.connectionSuccessful : `✗ ${testResult.error}`}
                 </div>
               )}
             </div>
           </div>
         ) : (
-          <div className="settings-empty">Select a provider to configure.</div>
+          <div className="settings-empty">{copy.selectProvider}</div>
         )}
       </div>
 
       {configuredProviders.length > 1 && (
         <>
           <div className="settings-section">
-            <h3>Primary Provider</h3>
-            <p className="settings-description">Select which search provider to use by default.</p>
+            <h3>{copy.primaryHeading}</h3>
+            <p className="settings-description">{copy.primaryDescription}</p>
 
             <div className="provider-options">
               {configuredProviders.map((provider) => (
@@ -398,7 +428,7 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
                   <div className="provider-option-content">
                     <span className="provider-name">{provider.name}</span>
                     <span className="provider-types">
-                      Supports: {provider.supportedTypes.join(", ")}
+                      {copy.supports} {formatSearchTypes(provider.supportedTypes)}
                     </span>
                   </div>
                 </label>
@@ -408,10 +438,8 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
 
           {fallbackOptions.length > 0 && supportsSearchFallback(selectedPrimary) && (
             <div className="settings-section">
-              <h3>Fallback Provider</h3>
-              <p className="settings-description">
-                If the primary provider fails, the fallback will be used automatically.
-              </p>
+              <h3>{copy.fallbackHeading}</h3>
+              <p className="settings-description">{copy.fallbackDescription}</p>
 
               <div className="provider-options">
                 <label className={`provider-option ${fallbackProvider === null ? "selected" : ""}`}>
@@ -422,10 +450,8 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
                     onChange={() => setFallbackProvider(null)}
                   />
                   <div className="provider-option-content">
-                    <span className="provider-name">None</span>
-                    <span className="provider-description">
-                      Strict: do not send the query to any other provider
-                    </span>
+                    <span className="provider-name">{commonCopy.none}</span>
+                    <span className="provider-description">{copy.strictNoFallback}</span>
                   </div>
                 </label>
 
@@ -443,7 +469,7 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
                     <div className="provider-option-content">
                       <span className="provider-name">{provider.name}</span>
                       <span className="provider-types">
-                        Supports: {provider.supportedTypes.join(", ")}
+                        {copy.supports} {formatSearchTypes(provider.supportedTypes)}
                       </span>
                     </div>
                   </label>
@@ -456,7 +482,7 @@ export function SearchSettings({ onStatusChange }: SearchSettingsProps) {
 
       <div className="settings-actions">
         <button className="button-primary" onClick={handleSave} disabled={saving}>
-          {saving ? "Saving..." : "Save Settings"}
+          {saving ? commonCopy.saving : commonCopy.saveSettings}
         </button>
       </div>
     </div>
