@@ -6,6 +6,7 @@ import { hasHostMethods } from "../host/browser-capabilities";
 import { settingsAiCopy } from "../i18n/settings/ai";
 import { settingsCommonCopy } from "../i18n/settings/common";
 import { settingsLlmCopy } from "../i18n/settings/llm";
+import { settingsLlmProvidersCopy } from "../i18n/settings/llm-providers";
 import { settingsSearchCopy } from "../i18n/settings/search";
 import { settingsVideoCopy } from "../i18n/settings/video";
 import { appearanceSectionLabels, settingsNavigationCopy } from "../i18n/settings-navigation";
@@ -460,8 +461,6 @@ interface ModelOption {
 }
 
 const OPENROUTER_PARETO_CODE_MODEL = "openrouter/pareto-code";
-const OPENROUTER_PARETO_SCORE_ERROR =
-  "Pareto minimum coding score must be a decimal number from 0 to 1.";
 
 function isOpenRouterParetoCodeModel(model: string): boolean {
   return model.trim().toLowerCase().split(":")[0] === OPENROUTER_PARETO_CODE_MODEL;
@@ -1674,6 +1673,7 @@ export function Settings({
   const videoCopy = settingsVideoCopy[language];
   const searchCopy = settingsSearchCopy[language];
   const llmCopy = settingsLlmCopy[language];
+  const llmProvidersCopy = settingsLlmProvidersCopy[language];
   const modelAccessGroupLabels: Record<ModelAccessGroup, string> = {
     accounts: llmCopy.groupAccounts,
     apis: llmCopy.groupApis,
@@ -4351,7 +4351,7 @@ export function Settings({
     if (!trimmed) return { shouldSave: true };
     const parsed = Number(trimmed);
     if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1) {
-      return { error: OPENROUTER_PARETO_SCORE_ERROR, shouldSave: true };
+      return { error: llmProvidersCopy.paretoScoreError, shouldSave: true };
     }
     return { value: parsed, shouldSave: true };
   };
@@ -6401,34 +6401,32 @@ export function Settings({
         </p>
         {settings.providerType === "anthropic" && (
           <>
-            <div className="settings-section">
+            <div className="settings-section" lang={language}>
               <h3>Claude</h3>
-              <p className="settings-description">
-                Choose between direct Claude API access and a Claude subscription token.
-              </p>
+              <p className="settings-description">{llmProvidersCopy.anthropicDescription}</p>
               <div className="auth-method-tabs" style={{ marginBottom: "1rem" }}>
                 <button
                   type="button"
                   className={`auth-method-tab ${anthropicAuthMethod === "api_key" ? "active" : ""}`}
                   onClick={() => setAnthropicAuthMethod("api_key")}
                 >
-                  Claude API
+                  {llmProvidersCopy.anthropicApiTab}
                 </button>
                 <button
                   type="button"
                   className={`auth-method-tab ${anthropicAuthMethod === "subscription" ? "active" : ""}`}
                   onClick={() => setAnthropicAuthMethod("subscription")}
                 >
-                  Claude Subscription
+                  {llmProvidersCopy.anthropicSubscriptionTab}
                 </button>
               </div>
             </div>
 
             {anthropicAuthMethod === "api_key" ? (
-              <div className="settings-section">
-                <h3>Claude API Key</h3>
+              <div className="settings-section" lang={language}>
+                <h3>{llmProvidersCopy.anthropicApiKeyHeading}</h3>
                 <p className="settings-description">
-                  Enter your API key from{" "}
+                  {llmProvidersCopy.enterApiKeyFrom}{" "}
                   <a
                     href="https://console.anthropic.com/"
                     target="_blank"
@@ -6446,20 +6444,17 @@ export function Settings({
                 />
               </div>
             ) : (
-              <div className="settings-section">
-                <h3>Claude Subscription Token</h3>
+              <div className="settings-section" lang={language}>
+                <h3>{llmProvidersCopy.anthropicSubscriptionTokenHeading}</h3>
                 <p className="settings-description">
-                  Paste your Claude subscription token (for example, <code>sk-ant-oat...</code>).
+                  {llmProvidersCopy.anthropicSubscriptionTokenHintLead} <code>sk-ant-oat...</code>).
                 </p>
                 <p className="settings-description">
-                  To get one, install Claude Code, sign in by running <code>claude</code>, then run{" "}
-                  <code>claude setup-token</code> locally and paste the generated token here.
+                  {llmProvidersCopy.anthropicSetupTokenLead} <code>claude</code>
+                  {llmProvidersCopy.anthropicSetupTokenMiddle} <code>claude setup-token</code>{" "}
+                  {llmProvidersCopy.anthropicSetupTokenRemainder}
                 </p>
-                <p className="settings-description">
-                  Provider notice: third-party harness usage may draw from provider-controlled extra
-                  usage rather than your included subscription allowance. Verify current Anthropic
-                  eligibility, limits, and billing terms before using this route.
-                </p>
+                <p className="settings-description">{llmProvidersCopy.anthropicProviderNotice}</p>
                 <input
                   type={secretFieldInputType(anthropicSubscriptionToken)}
                   className="settings-input"
@@ -6470,12 +6465,9 @@ export function Settings({
               </div>
             )}
 
-            <div className="settings-section">
-              <h3>Model</h3>
-              <p className="settings-description">
-                Refresh the Claude model list if this selector is showing a stale model from another
-                provider.
-              </p>
+            <div className="settings-section" lang={language}>
+              <h3>{commonCopy.model}</h3>
+              <p className="settings-description">{llmProvidersCopy.anthropicModelHint}</p>
               <div className="settings-input-group">
                 <select
                   className="settings-select"
@@ -6498,7 +6490,7 @@ export function Settings({
                   onClick={() => loadClaudeModels()}
                   disabled={loadingClaudeModels}
                 >
-                  {loadingClaudeModels ? "Loading..." : "Refresh Models"}
+                  {loadingClaudeModels ? llmCopy.loadingModels : llmCopy.refreshModels}
                 </button>
               </div>
             </div>
@@ -6507,10 +6499,10 @@ export function Settings({
 
         {settings.providerType === "gemini" && (
           <>
-            <div className="settings-section">
-              <h3>Gemini API Key</h3>
+            <div className="settings-section" lang={language}>
+              <h3>{llmProvidersCopy.geminiApiKeyHeading}</h3>
               <p className="settings-description">
-                Enter your API key from{" "}
+                {llmProvidersCopy.enterApiKeyFrom}{" "}
                 <a
                   href="https://aistudio.google.com/apikey"
                   target="_blank"
@@ -6532,17 +6524,14 @@ export function Settings({
                   onClick={() => loadGeminiModels(geminiApiKey)}
                   disabled={loadingGeminiModels}
                 >
-                  {loadingGeminiModels ? "Loading..." : "Refresh Models"}
+                  {loadingGeminiModels ? llmCopy.loadingModels : llmCopy.refreshModels}
                 </button>
               </div>
             </div>
 
-            <div className="settings-section">
-              <h3>Model</h3>
-              <p className="settings-description">
-                Select a Gemini model. Enter your API key and click "Refresh Models" to load
-                available models.
-              </p>
+            <div className="settings-section" lang={language}>
+              <h3>{commonCopy.model}</h3>
+              <p className="settings-description">{llmProvidersCopy.geminiModelHint}</p>
               <SearchableSelect
                 options={[
                   ...geminiModels,
@@ -6556,7 +6545,7 @@ export function Settings({
                 }))}
                 value={geminiModel}
                 onChange={setGeminiModel}
-                placeholder="Select a model..."
+                placeholder={llmCopy.selectModel}
                 allowCustomValue
               />
             </div>
@@ -6565,11 +6554,10 @@ export function Settings({
 
         {settings.providerType === "openrouter" && (
           <>
-            <div className="settings-section">
-              <h3>OpenRouter Account</h3>
+            <div className="settings-section" lang={language}>
+              <h3>{llmProvidersCopy.openrouterAccountHeading}</h3>
               <p className="settings-description">
-                Sign in through OpenRouter in your browser and CoWork OS saves a key for your
-                account. No key to copy. A first sign-in starts on free models.
+                {llmProvidersCopy.openrouterAccountDescription}
               </p>
               <button
                 className="button-primary oauth-login-btn"
@@ -6577,19 +6565,19 @@ export function Settings({
                 disabled={openrouterSignIn === "waiting" || !hasHostMethods("openrouterOAuthStart")}
                 title={
                   !hasHostMethods("openrouterOAuthStart")
-                    ? "OAuth sign-in is available in the desktop app."
+                    ? llmProvidersCopy.openrouterOAuthUnavailableTitle
                     : undefined
                 }
               >
                 {openrouterSignIn === "waiting"
-                  ? "Waiting for OpenRouter..."
+                  ? llmProvidersCopy.openrouterWaiting
                   : openrouterApiKey
-                    ? "Sign in again with OpenRouter"
-                    : "Sign in with OpenRouter"}
+                    ? llmProvidersCopy.openrouterSignInAgain
+                    : llmProvidersCopy.openrouterSignIn}
               </button>
               {openrouterSignIn === "signed_in" ? (
                 <p className="settings-hint" role="status">
-                  Signed in. The key below was created for CoWork OS; manage it at{" "}
+                  {llmProvidersCopy.openrouterSignedInLead}{" "}
                   <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">
                     openrouter.ai/keys
                   </a>
@@ -6597,16 +6585,15 @@ export function Settings({
                 </p>
               ) : window.coworkBrowserHost === true && !hasHostMethods("openrouterOAuthStart") ? (
                 <p className="settings-hint" role="status">
-                  OAuth sign-in is available in the desktop app. You can enter an API key below
-                  instead.
+                  {llmProvidersCopy.openrouterOAuthUnavailableHint}
                 </p>
               ) : null}
             </div>
 
-            <div className="settings-section">
-              <h3>OpenRouter API Key</h3>
+            <div className="settings-section" lang={language}>
+              <h3>{llmProvidersCopy.openrouterApiKeyHeading}</h3>
               <p className="settings-description">
-                Enter your API key from{" "}
+                {llmProvidersCopy.enterApiKeyFrom}{" "}
                 <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">
                   OpenRouter
                 </a>
@@ -6624,16 +6611,14 @@ export function Settings({
                   onClick={() => loadOpenRouterModels(openrouterApiKey)}
                   disabled={loadingOpenRouterModels}
                 >
-                  {loadingOpenRouterModels ? "Loading..." : "Refresh Models"}
+                  {loadingOpenRouterModels ? llmCopy.loadingModels : llmCopy.refreshModels}
                 </button>
               </div>
             </div>
 
-            <div className="settings-section">
-              <h3>Base URL</h3>
-              <p className="settings-description">
-                Optional override for the OpenRouter API endpoint.
-              </p>
+            <div className="settings-section" lang={language}>
+              <h3>{commonCopy.baseUrl}</h3>
+              <p className="settings-description">{llmProvidersCopy.openrouterBaseUrlHint}</p>
               <input
                 type="text"
                 className="settings-input"
@@ -6643,12 +6628,9 @@ export function Settings({
               />
             </div>
 
-            <div className="settings-section">
-              <h3>Model</h3>
-              <p className="settings-description">
-                Select a model from OpenRouter's catalog. Enter your API key and click "Refresh
-                Models" to load available models.
-              </p>
+            <div className="settings-section" lang={language}>
+              <h3>{commonCopy.model}</h3>
+              <p className="settings-description">{llmProvidersCopy.openrouterModelHint}</p>
               <SearchableSelect
                 options={[
                   ...openrouterModels,
@@ -6666,26 +6648,22 @@ export function Settings({
                 ].map((model) => ({
                   value: model.id,
                   label: model.name,
-                  description: `${Math.round(model.context_length / 1000)}k context`,
+                  description: `${Math.round(model.context_length / 1000)}k ${llmProvidersCopy.contextLabel}`,
                 }))}
                 value={openrouterModel}
                 onChange={setOpenrouterModel}
-                placeholder="Select a model..."
+                placeholder={llmCopy.selectModel}
                 allowCustomValue
               />
 
-              <p className="settings-hint">
-                OpenRouter provides access to many models from different providers (Claude, GPT-4,
-                Llama, etc.) through a unified API.
-              </p>
+              <p className="settings-hint">{llmProvidersCopy.openrouterCatalogHint}</p>
             </div>
 
             {openrouterParetoSelected && (
-              <div className="settings-section">
+              <div className="settings-section" lang={language}>
                 <h3>Pareto Router</h3>
                 <p className="settings-description">
-                  Optional minimum coding score for OpenRouter's Pareto Code router. Leave blank to
-                  use OpenRouter's default high tier.
+                  {llmProvidersCopy.openrouterParetoDescription}
                 </p>
                 <input
                   type="number"
@@ -6703,10 +6681,7 @@ export function Settings({
                     {openrouterParetoScoreError}
                   </p>
                 )}
-                <p className="settings-hint">
-                  Use 0.66 or higher for the high tier, 0.33 to 0.65 for the medium tier, and below
-                  0.33 for cheaper low-tier routing.
-                </p>
+                <p className="settings-hint">{llmProvidersCopy.openrouterParetoTiersHint}</p>
               </div>
             )}
           </>
