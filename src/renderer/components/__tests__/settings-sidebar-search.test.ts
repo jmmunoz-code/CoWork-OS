@@ -1,8 +1,37 @@
 import { describe, expect, it } from "vitest";
 
-import { findSettingsSidebarSearchEntry, sidebarSearchEntries } from "../Settings";
+import { settingsNavigationCopy } from "../../i18n/settings-navigation";
+import {
+  findSettingsSidebarSearchEntry,
+  settingsSidebarItems,
+  sidebarSearchEntries,
+} from "../Settings";
 
 describe("settings sidebar search entries", () => {
+  it("provides Spanish labels for every visible section and group", () => {
+    const copy = settingsNavigationCopy["es-ES"];
+    for (const { tab, group } of settingsSidebarItems) {
+      expect(copy.tabs?.[tab], tab).toBeTruthy();
+      expect(copy.groups?.[group], group).toBeTruthy();
+    }
+  });
+
+  it("finds Spanish settings when accents are omitted", () => {
+    const terms = settingsNavigationCopy["es-ES"].searchTerms?.appearance ?? [];
+    const entry = { terms, target: { tab: "appearance" as const } };
+    expect(findSettingsSidebarSearchEntry([entry], "idioma espanol")).toEqual(entry);
+  });
+
+  it("finds the visible Appearance headings, including the language picker", () => {
+    const spanishAppearance = settingsNavigationCopy["es-ES"].searchTerms?.appearance ?? [];
+    expect(
+      findSettingsSidebarSearchEntry([{ terms: spanishAppearance }], "Registros de desarrollo"),
+    ).toBeDefined();
+    expect(
+      findSettingsSidebarSearchEntry(sidebarSearchEntries.appearance ?? [], "Language"),
+    ).toBeDefined();
+  });
+
   it("routes feature pack terms to Customize, not Integrations", () => {
     const customizeTerms = (sidebarSearchEntries.customize ?? []).flatMap((entry) => entry.terms);
     const integrationTerms = (sidebarSearchEntries.integrations ?? []).flatMap(

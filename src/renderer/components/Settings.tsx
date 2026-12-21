@@ -3,6 +3,8 @@ import type {
   BrowserProviderSignIn,
 } from "../../shared/host-api/provider-sign-in";
 import { hasHostMethods } from "../host/browser-capabilities";
+import { appearanceSectionLabels, settingsNavigationCopy } from "../i18n/settings-navigation";
+import { useLanguage } from "../i18n/useLanguage";
 import {
   AUTOMATION_SUBTAB_METHOD_REQUIREMENTS,
   AutomationSubtabNavigation,
@@ -1060,6 +1062,7 @@ export const sidebarSearchEntries: Partial<Record<SettingsTab, SidebarSearchEntr
   appearance: [
     {
       terms: [
+        ...appearanceSectionLabels("en"),
         "theme",
         "light mode",
         "dark mode",
@@ -1406,15 +1409,15 @@ export const sidebarSearchEntries: Partial<Record<SettingsTab, SidebarSearchEntr
   updates: [{ terms: ["updates", "update", "release notes"] }],
 };
 
-const getSidebarItemLabel = (item: SidebarItem): string => item.label;
-
-const normalizeSettingsSidebarSearchQuery = (value: string): string => value.trim().toLowerCase();
+const normalizeSettingsSidebarSearchQuery = (value: string): string =>
+  value.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
 const matchesSettingsSidebarSearchQuery = (haystack: string, query: string): boolean => {
   const normalizedQuery = normalizeSettingsSidebarSearchQuery(query);
   if (!normalizedQuery) return true;
+  const normalizedHaystack = normalizeSettingsSidebarSearchQuery(haystack);
   const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
-  return tokens.every((token) => haystack.includes(token));
+  return tokens.every((token) => normalizedHaystack.includes(token));
 };
 
 export const findSettingsSidebarSearchEntry = (
@@ -1423,10 +1426,7 @@ export const findSettingsSidebarSearchEntry = (
   contextTerms: string[] = [],
 ): SidebarSearchEntry | undefined =>
   entries.find((entry) =>
-    matchesSettingsSidebarSearchQuery(
-      [...contextTerms, ...entry.terms].join(" ").toLowerCase(),
-      query,
-    ),
+    matchesSettingsSidebarSearchQuery([...contextTerms, ...entry.terms].join(" "), query),
   );
 
 interface SettingsSidebarProps {
@@ -1440,6 +1440,8 @@ const SettingsSidebar = memo(function SettingsSidebar({
   isMacPlatform,
   onSelect,
 }: SettingsSidebarProps) {
+  const language = useLanguage();
+  const copy = settingsNavigationCopy[language];
   const [sidebarSearch, setSidebarSearch] = useState("");
   const sidebarSearchRef = useRef<HTMLInputElement>(null);
   const deferredSidebarSearch = useDeferredValue(sidebarSearch);
@@ -1449,30 +1451,38 @@ const SettingsSidebar = memo(function SettingsSidebar({
     return settingsSidebarItems
       .filter((item) => !item.macOnly || isMacPlatform)
       .map((item) => {
+        const label = copy.tabs?.[item.tab] ?? item.label;
+        const groupLabel = copy.groups?.[item.group] ?? item.group;
+        const contextTerms = [item.label, item.group, label, groupLabel];
+        const localizedTerms = copy.searchTerms?.[item.tab];
         const entries: SidebarSearchEntry[] = [
           {
-            terms: [getSidebarItemLabel(item), item.group],
+            terms: contextTerms,
             target: { tab: item.tab },
           },
+          ...(localizedTerms ? [{ terms: localizedTerms }] : []),
           ...(sidebarSearchEntries[item.tab] ?? []),
         ];
-        const matchedEntry = findSettingsSidebarSearchEntry(entries, deferredSidebarSearch, [
-          getSidebarItemLabel(item),
-          item.group,
-        ]);
+        const matchedEntry = findSettingsSidebarSearchEntry(
+          entries,
+          deferredSidebarSearch,
+          contextTerms,
+        );
         return {
           item,
+          label,
+          groupLabel,
           matchedTarget: matchedEntry?.target,
           matches: Boolean(matchedEntry),
         };
       })
       .filter((entry) => entry.matches);
-  }, [deferredSidebarSearch, isMacPlatform]);
+  }, [copy, deferredSidebarSearch, isMacPlatform]);
 
   return (
-    <div className="settings-sidebar">
+    <div className="settings-sidebar" lang={language}>
       {/* Leaving Settings is the navbar's back button. */}
-      <h1 className="settings-sidebar-title">Settings</h1>
+      <h1 className="settings-sidebar-title">{copy.heading}</h1>
       <div className="settings-sidebar-search">
         <svg
           width="14"
@@ -1488,8 +1498,8 @@ const SettingsSidebar = memo(function SettingsSidebar({
         <input
           ref={sidebarSearchRef}
           type="text"
-          aria-label="Search settings"
-          placeholder="Search settings..."
+          aria-label={copy.search}
+          placeholder={copy.searchPlaceholder}
           value={sidebarSearch}
           onChange={(e) => setSidebarSearch(e.target.value)}
         />
@@ -1501,7 +1511,7 @@ const SettingsSidebar = memo(function SettingsSidebar({
               setSidebarSearch("");
               sidebarSearchRef.current?.focus();
             }}
-            aria-label="Clear search"
+            aria-label={copy.clearSearch}
           >
             <svg
               width="12"
@@ -1520,11 +1530,11 @@ const SettingsSidebar = memo(function SettingsSidebar({
       <div className="settings-nav-items">
         {
           filteredSidebarItems.reduce<{ seenGroups: Set<string>; elements: ReactNode[] }>(
-            (acc, { item, matchedTarget }) => {
+            (acc, { item, label, groupLabel, matchedTarget }) => {
               if (!hasSidebarSearch && !acc.seenGroups.has(item.group)) {
                 acc.elements.push(
                   <div key={`group-${item.group}`} className="settings-nav-group-header">
-                    {item.group}
+                    {groupLabel}
                   </div>,
                 );
                 acc.seenGroups.add(item.group);
@@ -1537,7 +1547,7 @@ const SettingsSidebar = memo(function SettingsSidebar({
                   onClick={() => onSelect(item, matchedTarget)}
                 >
                   {item.icon}
-                  {getSidebarItemLabel(item)}
+                  {label}
                 </button>,
               );
               return acc;
@@ -1546,7 +1556,7 @@ const SettingsSidebar = memo(function SettingsSidebar({
           ).elements
         }
         {hasSidebarSearch && filteredSidebarItems.length === 0 && (
-          <div className="settings-nav-no-results">No matching settings</div>
+          <div className="settings-nav-no-results">{copy.noResults}</div>
         )}
       </div>
     </div>

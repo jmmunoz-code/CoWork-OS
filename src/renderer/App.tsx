@@ -445,6 +445,7 @@ import {
   type ArtifactTab,
 } from "./utils/artifact-tabs";
 import { useBrowserSettings } from "./hooks/useBrowserSettings";
+import { prepareLanguageRestore } from "./i18n";
 const BrowserWorkbenchView = lazy(() =>
   import("./components/BrowserWorkbenchView").then((module) => ({
     default: module.BrowserWorkbenchView,
@@ -4175,8 +4176,11 @@ export function App() {
 
   // Load appearance settings on mount
   useEffect(() => {
+    const restoreLanguage = prepareLanguageRestore();
+    let active = true;
     const loadAppearanceSettings = async () => {
       if (!window.electronAPI?.getAppearanceSettings) {
+        restoreLanguage(undefined);
         setDisclaimerAccepted(true);
         setOnboardingCompleted(true);
         setOnboardingCompletedAt(undefined);
@@ -4184,6 +4188,8 @@ export function App() {
       }
       try {
         const settings = await window.electronAPI.getAppearanceSettings();
+        if (!active) return;
+        restoreLanguage(settings?.language);
         if (!settings) {
           setDisclaimerAccepted(true);
           setOnboardingCompleted(true);
@@ -4216,6 +4222,8 @@ export function App() {
         setOnboardingCompleted(firstTask.draft ? false : (settings.onboardingCompleted ?? false));
         setOnboardingCompletedAt(settings.onboardingCompletedAt);
       } catch (error) {
+        if (!active) return;
+        restoreLanguage(undefined);
         console.error("Failed to load appearance settings:", error);
         setDisclaimerAccepted(false);
         setOnboardingCompleted(false);
@@ -4223,6 +4231,9 @@ export function App() {
       }
     };
     loadAppearanceSettings();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Check for migration status and show one-time notification if needed

@@ -1202,6 +1202,7 @@ describe("browser host bridge", () => {
       onboardingCompleted: true,
       themeMode: "dark",
       timelineVerbosity: "verbose",
+      language: "es-ES",
     });
 
     await expect(api.listWorkspaces()).resolves.toEqual([workspace]);
@@ -1228,6 +1229,7 @@ describe("browser host bridge", () => {
       onboardingCompleted: true,
       themeMode: "dark",
       timelineVerbosity: "verbose",
+      language: "es-ES",
     });
     secondDispose();
   });

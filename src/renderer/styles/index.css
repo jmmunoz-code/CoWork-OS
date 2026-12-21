@@ -4997,6 +4997,11 @@ a,
   white-space: nowrap;
 }
 
+.settings-sidebar:lang(es-ES) .settings-nav-item {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .settings-nav-item:hover {
   background: var(--color-bg-tertiary);
   color: var(--color-text-primary);
